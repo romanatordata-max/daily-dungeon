@@ -17,10 +17,10 @@ export function LogoMark({ size = 32, className }: { size?: number; className?: 
   );
 }
 
-/** Full lockup: lantern on the left, DAILY / DUNGEON on the right. */
+/** Full lockup: lantern on the left, OLD / MAW on the right, DAILY DUNGEON beneath. */
 export function Logo({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 212 72" className={className} role="img" aria-label="Old Maw">
+    <svg viewBox="0 0 212 84" className={className} role="img" aria-label="Old Maw, daily dungeon">
       <defs>
         <radialGradient id="dd-logo-glow" cx="50%" cy="50%" r="50%">
           <stop offset="0%" stopColor="#ffb457" stopOpacity="0.38" />
@@ -33,6 +33,8 @@ export function Logo({ className }: { className?: string }) {
         <g className="dd-logo-flame" dangerouslySetInnerHTML={{ __html: MARK_FLAME }} />
       </g>
       <g dangerouslySetInnerHTML={{ __html: WORDMARK_ALL }} />
+      <text x="82.5" y="80" textLength="121.5" lengthAdjust="spacing" fontSize="6.6" fill="#8d939a"
+        style={{ fontFamily: "var(--font-mono, ui-monospace, monospace)", fontWeight: 600 }}>— DAILY DUNGEON —</text>
     </svg>
   );
 }
