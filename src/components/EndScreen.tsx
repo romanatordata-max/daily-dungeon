@@ -65,7 +65,7 @@ export function EndScreen({
               </PixTitle>
             </div>
           )}
-          <h2 className="mt-2 font-display text-[44px] leading-none" style={{ color: tone, textShadow: "3px 3px 0 #07090c" }}>
+          <h2 className="mt-2 font-display text-[32px] leading-none" style={{ color: tone, textShadow: "3px 3px 0 #07090c" }}>
             {won ? "DAYLIGHT" : "THE DAY ENDS"}
           </h2>
         </div>
@@ -94,7 +94,7 @@ export function EndScreen({
         </p>
 
         {maw && (
-          <p className="mt-3 text-center font-display text-[17px] italic leading-snug text-[#e8a593]" style={{ textShadow: "2px 2px 0 #07090c" }}>
+          <p className="mt-3 text-center font-lore text-[17px] italic leading-snug text-[#e8a593]" style={{ textShadow: "2px 2px 0 #07090c" }}>
             &ldquo;{maw.text}&rdquo;
             <span className="mt-1 block font-pixel text-[8px] not-italic tracking-[0.3em] text-[#c9604e]">OLD MAW</span>
           </p>
@@ -124,7 +124,7 @@ export function EndScreen({
                 <PixTitle color="#8f9aa6">
                   <span className="text-[7px]">{k}</span>
                 </PixTitle>
-                <p className="font-display text-[22px] leading-tight" style={{ color: c, textShadow: "2px 2px 0 #07090c" }}>
+                <p className="font-display text-[16px] leading-tight" style={{ color: c, textShadow: "2px 2px 0 #07090c" }}>
                   {v}
                 </p>
               </div>
@@ -198,7 +198,7 @@ function ProfPanel({ prof }: { prof: ProfAward }) {
         </span>
       </div>
       <div className="mt-1.5 flex items-center gap-2">
-        <span className="font-display text-[20px] leading-none" style={{ color: def.accent, textShadow: "2px 2px 0 #07090c" }}>
+        <span className="font-display text-[24px] leading-none" style={{ color: def.accent, textShadow: "2px 2px 0 #07090c" }}>
           {lv}
         </span>
         <div className="relative h-[14px] flex-1 border-2 border-[#07090c] bg-[#0b0d10]">
@@ -220,7 +220,7 @@ function ProfPanel({ prof }: { prof: ProfAward }) {
               <PixTitle color={HI.gold}>
                 <span className="text-[8px]">NEW WEAPON UNLOCKED</span>
               </PixTitle>
-              <p className="font-display text-[15px] leading-tight text-bone">{k.name}</p>
+              <p className="font-display text-[16px] leading-tight text-bone">{k.name}</p>
             </div>
           </div>
         ))

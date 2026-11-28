@@ -153,7 +153,7 @@ export function Minimap({ s, version, onClose }: { s: GameState; version: number
     <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/72 p-4 backdrop-blur-[2px]" onClick={onClose}>
       <div className="dd-panel dd-notch dd-pop max-h-full overflow-auto p-4 dd-scroll" onClick={(e) => e.stopPropagation()}>
         <div className="mb-3 flex items-baseline justify-between gap-6">
-          <h3 className="font-display text-lg tracking-wide text-bone">What you have walked</h3>
+          <h3 className="font-display text-[16px] tracking-wide text-bone">What you have walked</h3>
           <span className="font-pixel text-[10px] text-stonelit">FREE — NO TURN SPENT</span>
         </div>
         <canvas ref={ref} className="block" style={{ imageRendering: "pixelated" }} />

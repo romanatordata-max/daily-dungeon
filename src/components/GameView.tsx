@@ -705,7 +705,7 @@ export function GameView({
       {s.turn < 2 && !s.openChest && (
         <div className="pointer-events-none absolute inset-x-0 top-[36%] z-30 flex justify-center px-4">
           <PixPanel scale={2} className="dd-pop max-w-sm px-3 py-2 text-center">
-            <p className="font-display text-lg tracking-wide text-bone">The ladder is behind you.</p>
+            <p className="font-display text-[16px] tracking-wide text-bone">The ladder is behind you.</p>
             {controls === "swipe" ? (
               <p className="mt-1 font-mono text-[11px] leading-relaxed text-stonelit">
                 <span className="text-bone/85">Swipe up</span> to walk · <span className="text-bone/85">left / right</span> to turn
@@ -729,7 +729,7 @@ export function GameView({
       {/* Old Maw, across the middle of the screen */}
       {s.maw.caption && (
         <div key={s.maw.caption.id} className="pointer-events-none absolute inset-x-0 top-[30%] z-20 flex justify-center px-6">
-          <p className="text-center font-display text-3xl italic tracking-wide text-[#e8a593] sm:text-4xl" style={{ textShadow: "0 2px 18px rgba(0,0,0,0.95), 0 0 30px rgba(201,96,78,0.45)" }}>
+          <p className="text-center font-lore text-3xl italic tracking-wide text-[#e8a593] sm:text-4xl" style={{ textShadow: "0 2px 18px rgba(0,0,0,0.95), 0 0 30px rgba(201,96,78,0.45)" }}>
             <MawText text={s.maw.caption.text} mode="caption" />
           </p>
         </div>
@@ -824,13 +824,6 @@ export function GameView({
                 <PixIcon rows={WEAPON_ICONS[s.cls]} size={36} />
               </MedalBtn>
             </div>
-            <button
-              onClick={() => setControlMode(controls === "swipe" ? "pad" : "swipe")}
-              className="mb-1 ml-auto block font-pixel text-[8px] tracking-widest text-stone hover:text-bone"
-              title="Switch touch controls"
-            >
-              {controls === "swipe" ? "SWIPE · SHOW PAD" : "PAD · USE SWIPE"}
-            </button>
             {controls === "pad" && (
             <div className="grid grid-cols-3 gap-1">
               <PadBtn onClick={() => doTurn(-1)} title="Turn left (Q)">
@@ -868,7 +861,7 @@ export function GameView({
       {paused && !confirmQuit && (
         <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/78 p-4 backdrop-blur-[2px]" onClick={() => setPaused(false)}>
           <PixPanel scale={3} className="dd-pop w-full max-w-xs px-2 py-1" onClick={(e) => e.stopPropagation()}>
-            <h3 className="text-center font-display text-3xl text-bone">Paused</h3>
+            <h3 className="text-center font-display text-[32px] text-bone">Paused</h3>
             <p className="mt-1 text-center font-mono text-[11px] text-stonelit">Nothing moves until you do.</p>
             <div className="mt-5 flex flex-col gap-2">
               <button onClick={() => setPaused(false)} className="dd-pixbtn px-4 py-3 font-pixel text-[10px] tracking-widest text-bone" style={{ borderColor: `${accent}88` }}>
@@ -909,7 +902,7 @@ export function GameView({
       {confirmQuit && (
         <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/78 p-4 backdrop-blur-[2px]">
           <PixPanel scale={3} className="dd-pop w-full max-w-sm px-2 py-1">
-            <h3 className="font-display text-2xl text-bone">Climb out empty-handed?</h3>
+            <h3 className="font-display text-[24px] text-bone">Climb out empty-handed?</h3>
             <p className="mt-2 font-mono text-[11.5px] leading-relaxed text-stonelit">
               The run ends here. Today&apos;s maze will still be waiting — the same corridors, the same relic — but nothing you
               did on this attempt is kept.

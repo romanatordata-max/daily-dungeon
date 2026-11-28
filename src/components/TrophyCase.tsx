@@ -37,7 +37,7 @@ export function TrophyCase({ trophies, onBack }: { trophies: Trophy[]; onBack: (
             {rich("Every ^relic^ you carry up the =ladder= stands on the shelf of the hero who carried it. Runs build each hero's *proficiency*, which unlocks new ^weapons^ to carry. *Cosmetic only.*", HI.bone)}
           </p>
           <div className="mt-3 inline-flex items-center gap-2 border-2 border-[#07090c] bg-[#1c2026] px-3 py-1.5" style={{ boxShadow: "inset 0 2px 0 #3a424b, inset 0 -2px 0 #0b0d10" }}>
-            <span className="font-display text-[26px] leading-none" style={{ color: HI.gold, textShadow: "2px 2px 0 #07090c" }}>
+            <span className="font-display text-[24px] leading-none" style={{ color: HI.gold, textShadow: "2px 2px 0 #07090c" }}>
               {total}
             </span>
             <PixTitle color="#a9b4be">
@@ -60,7 +60,7 @@ export function TrophyCase({ trophies, onBack }: { trophies: Trophy[]; onBack: (
                     <PixIcon rows={WEAPON_ICONS[cid]} size={22} />
                   </PixSlot>
                   <div className="min-w-0 flex-1">
-                    <p className="font-display text-[18px] leading-none" style={{ color: cls.accent, textShadow: "2px 2px 0 #07090c" }}>
+                    <p className="font-display text-[16px] leading-none" style={{ color: cls.accent, textShadow: "2px 2px 0 #07090c" }}>
                       {cls.name}
                     </p>
                     <p className="mt-1 font-mono text-[10px] text-[#8f9aa6]">{cls.title}</p>
@@ -166,7 +166,7 @@ function TrophyCard({ t, onClose }: { t: Trophy; onClose: () => void }) {
           <div className="mt-2 flex justify-center">
             <RelicSprite relic={relic} size={112} />
           </div>
-          <p className="mt-2 font-display text-[19px] leading-tight" style={{ color: HI.gold, textShadow: "2px 2px 0 #07090c" }}>
+          <p className="mt-2 font-display text-[16px] leading-tight" style={{ color: HI.gold, textShadow: "2px 2px 0 #07090c" }}>
             {relic.name}
           </p>
           <p className="mt-1 font-mono text-[10.5px] italic text-[#a9b4be]">{relic.line}</p>
@@ -185,7 +185,7 @@ function TrophyCard({ t, onClose }: { t: Trophy; onClose: () => void }) {
                 <PixTitle color="#8f9aa6">
                   <span className="text-[7px]">{k}</span>
                 </PixTitle>
-                <p className="font-display text-[18px] leading-tight" style={{ color: c, textShadow: "2px 2px 0 #07090c" }}>
+                <p className="font-display text-[16px] leading-tight" style={{ color: c, textShadow: "2px 2px 0 #07090c" }}>
                   {v}
                 </p>
               </div>

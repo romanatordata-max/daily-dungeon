@@ -70,7 +70,7 @@ export function Hero({ cls, dateKey, onEnter, onBack, leaving }: { cls: ClassId;
           <PixTitle color={def.accent}>
             <span className="text-[9px]">{label}</span>
           </PixTitle>
-          <span className="ml-2 font-display text-[14px] text-bone">{name}</span>
+          <span className="ml-2 font-display text-[16px] text-bone">{name}</span>
         </p>
         <p className="mt-1 font-mono text-[11px] leading-snug text-[#c8ced4]">{emph(body, def.accent)}</p>
       </div>
@@ -100,7 +100,7 @@ export function Hero({ cls, dateKey, onEnter, onBack, leaving }: { cls: ClassId;
               <PixIcon rows={WEAPON_ICONS[cls]} size={50} pal={skinPal(cls, skin)} />
             </PixSlot>
           </div>
-          <h2 className="mt-2 font-display text-5xl leading-none" style={{ color: def.accent, textShadow: "3px 3px 0 #07090c" }}>
+          <h2 className="mt-2 font-display text-[40px] leading-none" style={{ color: def.accent, textShadow: "3px 3px 0 #07090c" }}>
             {def.name}
           </h2>
           <p className="mt-1.5 font-mono text-[11px] text-[#a9b4be]">
@@ -122,7 +122,7 @@ export function Hero({ cls, dateKey, onEnter, onBack, leaving }: { cls: ClassId;
                 <PixTitle color="#8f9aa6">
                   <span className="text-[8px]">{k}</span>
                 </PixTitle>
-                <p className="font-display text-[26px] leading-tight" style={{ color: c, textShadow: "2px 2px 0 #07090c" }}>
+                <p className="font-display text-[24px] leading-tight" style={{ color: c, textShadow: "2px 2px 0 #07090c" }}>
                   {v}
                 </p>
               </div>
@@ -139,7 +139,7 @@ export function Hero({ cls, dateKey, onEnter, onBack, leaving }: { cls: ClassId;
 
         {/* lore */}
         <div className="dd-rise mt-4" style={{ animationDelay: "190ms" }}>
-          <div className="space-y-2 px-1 font-display text-[14.5px] italic leading-relaxed text-[#c8ced4]">
+          <div className="space-y-2 px-1 font-lore text-[14.5px] italic leading-relaxed text-[#c8ced4]">
             <p className="text-bone">{rich(whyFor(cls, dateKey), def.accent)}</p>
             <p className="font-mono text-[11px] not-italic text-[#a9b4be]">
               Today it guards <b style={{ color: HI.gold, textShadow: "1px 1px 0 #07090c" }}>{relic.name}</b>.

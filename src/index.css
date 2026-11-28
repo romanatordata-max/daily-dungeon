@@ -1,7 +1,14 @@
 @import "tailwindcss";
 
+@font-face {
+  font-family: "Silkscreen";
+  src: url("Silkscreen-Regular.ttf") format("truetype");
+  font-display: swap;
+}
+
 @theme {
-  --font-display: "Cinzel", "Iowan Old Style", Georgia, serif;
+  --font-display: "Silkscreen", "JetBrains Mono", monospace;
+  --font-lore: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
   --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", monospace;
   --font-pixel: "Silkscreen", "JetBrains Mono", monospace;
 

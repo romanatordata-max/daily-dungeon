@@ -65,7 +65,7 @@ export function Title({
           <PixTitle color="#8f9aa6">
             <span className="text-[8px] tracking-[0.3em]">{prettyDate(dateKey).toUpperCase()}</span>
           </PixTitle>
-          <p className="mt-1 font-display text-[19px] leading-tight" style={{ color: HI.gold, textShadow: "2px 2px 0 #07090c" }}>
+          <p className="mt-1 font-display text-[16px] leading-tight" style={{ color: HI.gold, textShadow: "2px 2px 0 #07090c" }}>
             {relic.name}
           </p>
           <p className="mt-0.5 font-mono text-[10.5px] italic text-[#a9b4be]">{relic.line}</p>
@@ -193,7 +193,7 @@ export function HowToPlay() {
               0{i + 1}
             </span>
             <span className="font-mono text-[11.5px] leading-relaxed text-bone/75">
-              <b className="font-display text-sm tracking-wide" style={{ color: c }}>
+              <b className="font-display text-[16px] tracking-wide" style={{ color: c }}>
                 {t}
               </b>
               <br />

@@ -62,7 +62,7 @@ export function ChestModal({ s, onChange }: { s: GameState; onChange: () => void
                   </PixSlot>
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-2">
-                      <span className="font-display text-[15px] leading-tight" style={{ color: it.accent, textShadow: "1px 1px 0 #120a07" }}>
+                      <span className="font-display text-[16px] leading-tight" style={{ color: it.accent, textShadow: "1px 1px 0 #120a07" }}>
                         {it.name}
                       </span>
                       <span
