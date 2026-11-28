@@ -63,6 +63,7 @@ export class Sfx {
   private keeperPan: StereoPannerNode | null = null;
   private heart = 0;
   private foot = 1;
+  private stepEcho: GainNode | null = null;
   enabled = true;
   private started = false;
 
@@ -126,6 +127,26 @@ export class Sfx {
       dry.connect(master);
       dry.connect(send);
       this.dry = dry;
+
+      // a short slap-back echo for footsteps: one repeat or two, darkened, into the hall
+      const echoIn = ctx.createGain();
+      const delay = ctx.createDelay(1);
+      delay.delayTime.value = 0.19;
+      const fb = ctx.createGain();
+      fb.gain.value = 0.28;
+      const elp = ctx.createBiquadFilter();
+      elp.type = "lowpass";
+      elp.frequency.value = 700;
+      echoIn.connect(delay);
+      delay.connect(elp);
+      elp.connect(fb);
+      fb.connect(delay);
+      const eout = ctx.createGain();
+      eout.gain.value = 0.55;
+      elp.connect(eout);
+      eout.connect(master);
+      eout.connect(send);
+      this.stepEcho = echoIn;
 
       // cave air: a soft band of filtered noise under everything
       const bedGain = ctx.createGain();
@@ -758,15 +779,17 @@ export class Sfx {
     const v = this.voice(pan, dist > 0 ? Math.max(0.15, 1 - dist / 9) : 1);
     switch (cue) {
       case "step": {
-        // two footfalls per tile: a soft heel thud and a crunch of grit, alternating feet
-        for (let k = 0; k < 2; k++) {
-          const side = (this.foot = -this.foot) * 0.18;
-          const fv = this.voice(side, 1);
-          const d = k * 0.2 + Math.random() * 0.02;
-          this.tone(118 + Math.random() * 18, 0.09, 0.16, "sine", 64, d, fv);
-          this.noise(0.08, 0.15, "bandpass", 1300 + Math.random() * 900, 1.4, fv, d + 0.012);
-          this.noise(0.05, 0.05, "highpass", 3200, 0.7, fv, d + 0.03);
-        }
+        // one heavy footfall: a deep heel thud, a dull scuff of grit, and a short echo off the stone
+        const side = (this.foot = -this.foot) * 0.12;
+        const fv = this.voice(side, 1);
+        const out = this.stepEcho ?? fv;
+        this.tone(92 + Math.random() * 10, 0.16, 0.22, "sine", 46, 0, fv);
+        this.tone(184 + Math.random() * 14, 0.07, 0.06, "triangle", 120, 0, fv);
+        this.noise(0.11, 0.13, "lowpass", 420, 1, fv, 0.004);
+        this.noise(0.09, 0.07, "bandpass", 650 + Math.random() * 250, 1.2, fv, 0.01);
+        // the same footfall into the echo line (quieter)
+        this.tone(92, 0.14, 0.09, "sine", 46, 0, out);
+        this.noise(0.1, 0.05, "lowpass", 420, 1, out, 0.004);
         break;
       }
       case "splash":
