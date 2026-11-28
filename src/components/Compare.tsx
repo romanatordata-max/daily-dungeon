@@ -8,8 +8,8 @@ interface Run {
   turns: number;
 }
 
-const N = 45;
-const KEY = (date: string) => `dd.crowd.v6.${date}`;
+const N = 120;
+const KEY = (date: string) => `dd.crowd.v7.${date}`;
 
 function loadCached(date: string): Run[] | null {
   try {
@@ -31,7 +31,7 @@ function useCrowd(date: string): Run[] | null {
     const bots: Bot[] = ["careful", "greedy", "sneak"];
     const step = () => {
       if (!alive) return;
-      for (let b = 0; b < 3 && k < N; b++, k++) {
+      for (let b = 0; b < 4 && k < N; b++, k++) {
         const r = play(date, bots[k % 3], k + 1);
         out.push({ won: r.won, turns: r.turns });
       }

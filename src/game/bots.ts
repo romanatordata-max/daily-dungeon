@@ -165,7 +165,13 @@ export function play(date: string, bot: Bot, seed?: number): Result {
     HEAL_AT = 0.4;
   } else {
     const r = mulberry(seed * 7919 + 17);
-    ORDER = [0, 1, 2, 3].sort(() => r() - 0.5);
+    // Fisher-Yates: a random comparator in sort() gives different orders in different JS engines,
+    // which made the same day's crowd come out differently on phones and in Node.
+    ORDER = [0, 1, 2, 3];
+    for (let i = ORDER.length - 1; i > 0; i--) {
+      const j = Math.floor(r() * (i + 1));
+      [ORDER[i], ORDER[j]] = [ORDER[j], ORDER[i]];
+    }
     HEAL_AT = 0.3 + r() * 0.25;
   }
   const s = createGame(date);
@@ -275,7 +281,7 @@ export function play(date: string, bot: Bot, seed?: number): Result {
 
 
 /** A crowd of bot delvers on one day's maze, for the results screen. */
-export function crowd(date: string, n = 45): Result[] {
+export function crowd(date: string, n = 120): Result[] {
   const bots: Bot[] = ["careful", "greedy", "sneak"];
   const out: Result[] = [];
   for (let k = 0; k < n; k++) out.push(play(date, bots[k % 3], k + 1));
