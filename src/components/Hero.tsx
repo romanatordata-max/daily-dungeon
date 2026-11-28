@@ -110,7 +110,7 @@ export function Hero({ cls, dateKey, mode = "daily", onEnter, onBack, leaving }:
 
         {/* stats */}
         <PixPanel scale={2} className="dd-rise mt-4" style={{ animationDelay: "70ms" }}>
-          <div className="grid grid-cols-3 text-center">
+          <div className="grid grid-cols-3 py-2 text-center">
             {(
               [
                 ["HEALTH", def.hp, HI.blood],
@@ -118,11 +118,11 @@ export function Hero({ cls, dateKey, mode = "daily", onEnter, onBack, leaving }:
                 ["REACH", def.reach, def.accent],
               ] as const
             ).map(([k, v, c], i) => (
-              <div key={k} className={i ? "border-l-2 border-[#0b0d10]" : ""}>
+              <div key={k} className={`flex flex-col items-center justify-center gap-2.5 text-[8px] leading-none ${i ? "border-l-2 border-[#0b0d10]" : ""}`}>
                 <PixTitle color="#8f9aa6">
                   <span className="text-[8px]">{k}</span>
                 </PixTitle>
-                <p className="font-display text-[24px] leading-tight" style={{ color: c, textShadow: "2px 2px 0 #07090c" }}>
+                <p className="font-display text-[24px] leading-none" style={{ color: c, textShadow: "2px 2px 0 #07090c" }}>
                   {v}
                 </p>
               </div>
