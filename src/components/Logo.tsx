@@ -12,7 +12,7 @@ const GLYPHS: Record<string, string[]> = {
   A: ["..###..", ".##.##.", "##...##", "##...##", "#######", "##...##", "##...##", "##...##", "##...##"],
   W: ["##...##", "##...##", "##...##", "##...##", "##...##", "##.#.##", "#######", "###.###", "##...##"],
 };
-const CELL = 4.5;
+const CELL = 3.5;
 function pixWord(word: string, ox: number, oy: number): string {
   const on = new Set<string>();
   let x0 = 0;
@@ -30,11 +30,11 @@ function pixWord(word: string, ox: number, oy: number): string {
   }
   return shadow + face;
 }
-// OLD / rule / MAW, left-aligned at x=90. MAW is 23 cells wide (103.5).
+// OLD / rule / MAW, left-aligned at x=90. MAW is 23 cells wide (80.5), matching the lantern height.
 const WORDMARK_ALL =
-  pixWord("OLD", 90, 5) +
-  `<rect x="90" y="52" width="22" height="2.5" fill="#ffb457"/><rect x="116" y="52" width="77.5" height="2.5" fill="#4a545c"/>` +
-  pixWord("MAW", 90, 62);
+  pixWord("OLD", 90, 20) +
+  `<rect x="90" y="56" width="18" height="2" fill="#ffb457"/><rect x="111" y="56" width="59.5" height="2" fill="#4a545c"/>` +
+  pixWord("MAW", 90, 64);
 
 /** The favicon / app-icon mark as a standalone SVG string. */
 export const MARK_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges">${MARK_BODY}${MARK_FLAME}</svg>`;
@@ -51,7 +51,7 @@ export function LogoMark({ size = 32, className }: { size?: number; className?: 
 /** Full lockup: lantern on the left, OLD / MAW on the right, DAILY DUNGEON beneath. */
 export function Logo({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 200 120" className={className} role="img" aria-label="Old Maw, daily dungeon">
+    <svg viewBox="0 0 178 112" className={className} role="img" aria-label="Old Maw, daily dungeon">
       <defs>
         <radialGradient id="dd-logo-glow" cx="50%" cy="50%" r="50%">
           <stop offset="0%" stopColor="#ffb457" stopOpacity="0.38" />
@@ -64,7 +64,7 @@ export function Logo({ className }: { className?: string }) {
         <g className="dd-logo-flame" dangerouslySetInnerHTML={{ __html: MARK_FLAME }} />
       </g>
       <g dangerouslySetInnerHTML={{ __html: WORDMARK_ALL }} />
-      <text x="90.5" y="116" textLength="103" lengthAdjust="spacing" fontSize="6.6" fill="#ffb457"
+      <text x="90.5" y="108" textLength="80" lengthAdjust="spacing" fontSize="5.6" fill="#ffb457"
         style={{ fontFamily: "var(--font-mono, ui-monospace, monospace)", fontWeight: 600 }}>— DAILY DUNGEON —</text>
     </svg>
   );
