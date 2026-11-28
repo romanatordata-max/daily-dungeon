@@ -784,10 +784,10 @@ export class Sfx {
         const side = (this.foot = -this.foot) * 0.1;
         const fv = this.voice(side, 1);
         const out = this.stepEcho ?? fv;
-        this.tone(165 + Math.random() * 15, 0.12, 0.26, "sine", 78, 0, fv);
-        this.tone(260 + Math.random() * 20, 0.05, 0.06, "triangle", 160, 0, fv);
-        this.noise(0.08, 0.2, "lowpass", 520 + Math.random() * 80, 0.9, fv, 0.002);
-        this.tone(165, 0.1, 0.07, "sine", 78, 0, out);
+        this.tone(165 + Math.random() * 15, 0.13, 0.42, "sine", 78, 0, fv);
+        this.tone(260 + Math.random() * 20, 0.05, 0.1, "triangle", 160, 0, fv);
+        this.noise(0.08, 0.32, "lowpass", 520 + Math.random() * 80, 0.9, fv, 0.002);
+        this.tone(165, 0.1, 0.11, "sine", 78, 0, out);
         this.noise(0.07, 0.05, "lowpass", 520, 0.9, out, 0.002);
         break;
       }
