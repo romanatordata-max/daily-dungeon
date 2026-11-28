@@ -1,0 +1,305 @@
+import { useState } from "react";
+import { CLASSES } from "../game/content";
+import { relicFor } from "../game/lore";
+import { prettyDate, todayKey } from "../game/rng";
+import type { ClassId } from "../game/types";
+import { EmberField, RelicGlyph } from "./Atmosphere";
+import { Logo } from "./Logo";
+import { RelicArt } from "./RelicArt";
+import { getTurnMode, setTurnMode, type TurnMode } from "../game/prefs";
+import { HI, PixPanel, PixTitle, rich } from "./pix";
+import { dayResult, streaks } from "../game/history";
+import { IconMute, IconSound, IconTrophy } from "./Icons";
+
+const DEBUG = typeof window !== "undefined" && new URLSearchParams(window.location.search).has("debug");
+
+/** The home menu: logo, tagline, and four buttons. Everything else lives in a card. */
+export function Title({
+  dateKey,
+  cls,
+  onDescend,
+  onTrophies,
+  onDateChange,
+  trophyCount,
+  wonToday,
+  soundOn,
+  onToggleSound,
+}: {
+  dateKey: string;
+  cls: ClassId;
+  onDescend: () => void;
+  onTrophies: () => void;
+  onDateChange: (k: string) => void;
+  trophyCount: number;
+  wonToday: boolean;
+  soundOn: boolean;
+  onToggleSound: () => void;
+}) {
+  const [card, setCard] = useState<null | "how" | "settings">(null);
+  const def = CLASSES[cls];
+  const relic = relicFor(dateKey);
+  const short = typeof window !== "undefined" && window.innerHeight < 720;
+
+  return (
+    <div className="relative flex min-h-full flex-col overflow-hidden bg-void dd-grain" style={{ ["--accent" as string]: def.accent }}>
+      <EmberField accent="#ffb457" density={40} />
+      <div
+        className="pointer-events-none absolute inset-0"
+        style={{ background: "radial-gradient(ellipse 80% 45% at 50% 30%, rgba(255,160,70,0.13), transparent 70%), radial-gradient(ellipse 120% 50% at 50% 110%, rgba(0,0,0,0.9), transparent 60%)" }}
+      />
+      <div className="pointer-events-none absolute inset-0 dd-scan opacity-35" />
+
+      <div className={`relative mx-auto flex w-full max-w-sm flex-1 flex-col px-6 ${short ? "pb-3 pt-5" : "pb-8 pt-14"}`}>
+        {/* logo */}
+        <div className="dd-rise text-center">
+          <Logo className={`mx-auto max-w-full ${short ? "w-[240px]" : "w-[300px]"}`} />
+          <p className={`font-mono text-[12.5px] leading-relaxed text-[#a9b4be] ${short ? "mt-2" : "mt-5"}`}>
+            {rich("One _lantern_. One ^relic^.")}
+            <br />
+            {rich("One way down, and you only get *today*.", HI.bone)}
+          </p>
+        </div>
+
+        {/* today */}
+        <div className={`dd-rise text-center ${short ? "mt-4" : "mt-8"}`} style={{ animationDelay: "90ms" }}>
+          <PixTitle color="#8f9aa6">
+            <span className="text-[8px] tracking-[0.3em]">{prettyDate(dateKey).toUpperCase()}</span>
+          </PixTitle>
+          <p className="mt-1 font-display text-[19px] leading-tight" style={{ color: HI.gold, textShadow: "2px 2px 0 #07090c" }}>
+            {relic.name}
+          </p>
+          <p className="mt-0.5 font-mono text-[10.5px] italic text-[#a9b4be]">{relic.line}</p>
+          {(() => {
+            const done = dayResult(dateKey);
+            return done ? (
+              <p className="mt-1.5 font-mono text-[10.5px] text-[#a9b4be]">
+                {rich(done.won ? "Today's run: *escaped*. Descend again to *practise*; nothing more is earned today." : "Today's run: ~fell~. Descend again to *practise*; nothing more is earned today.", HI.amber)}
+              </p>
+            ) : null;
+          })()}
+          {(() => {
+            const st = streaks(dateKey);
+            return st.current > 0 ? (
+              <p className="mt-1.5 font-pixel text-[9px] tracking-widest" style={{ color: HI.amber }}>
+                🔥 {st.current} DAY STREAK
+              </p>
+            ) : null;
+          })()}
+          {wonToday && (
+            <p className="mt-1.5 inline-flex items-center gap-1.5 font-mono text-[10.5px] text-[#a9b4be]">
+              <RelicGlyph size={14} accent="#ffc94d" /> {rich("Already ^brought up^. Descend again for practice.")}
+            </p>
+          )}
+        </div>
+
+        {/* today's relic, filling the gap above the menu */}
+        <div className={`dd-rise flex flex-1 items-center justify-center py-1 ${short ? "min-h-[5.5rem]" : "min-h-[7.5rem]"}`} style={{ animationDelay: "140ms" }}>
+          <RelicArt relic={relic} size={short ? 80 : 132} />
+        </div>
+
+        {/* menu */}
+        <nav className="dd-rise flex flex-col gap-2" style={{ animationDelay: "180ms" }}>
+          <button onClick={onDescend} className="dd-descend group relative flex items-center justify-center gap-3 overflow-hidden py-3.5">
+            <span className="pointer-events-none absolute inset-y-0 -left-1/3 w-1/3 dd-sweep" style={{ background: "linear-gradient(90deg, transparent, rgba(255,180,87,0.18), transparent)" }} />
+            <span className="relative font-pixel text-[22px] tracking-[0.2em] text-[#ffb457]" style={{ textShadow: "2px 2px 0 #07090c" }}>
+              DESCEND
+            </span>
+          </button>
+          <MenuBtn onClick={onTrophies}>
+            <IconTrophy className="h-4 w-4 text-gold" /> TROPHY <span style={{ color: HI.gold }}>CABINET</span>
+            <span className="ml-1 border-2 border-[#07090c] bg-[#0b0d10] px-1.5 py-0.5 text-[9px] text-gold">{trophyCount}</span>
+          </MenuBtn>
+          <div className="grid grid-cols-2 gap-2.5">
+            <MenuBtn onClick={() => setCard("how")}>HOW TO PLAY</MenuBtn>
+            <MenuBtn onClick={() => setCard("settings")}>SETTINGS</MenuBtn>
+          </div>
+        </nav>
+
+        <p className="mt-4 text-center font-mono text-[10px] text-[#6b7683]">{rich("Same maze for *everyone* today. No accounts, no ~rerolls~.", HI.bone)}</p>
+      </div>
+
+      {card && (
+        <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/80 p-3 backdrop-blur-[2px] sm:items-center" onClick={() => setCard(null)}>
+          <PixPanel scale={3} className="dd-pop max-h-[86vh] w-full max-w-sm overflow-y-auto px-2 py-1 dd-scroll" onClick={(e) => e.stopPropagation()}>
+            {card === "how" ? <HowToPlay /> : <Settings dateKey={dateKey} onDateChange={onDateChange} soundOn={soundOn} onToggleSound={onToggleSound} />}
+            <button onClick={() => setCard(null)} className="dd-pixbtn mt-5 w-full py-3 font-pixel text-[10px] tracking-widest text-bone">
+              {card === "how" ? "GOT IT" : "DONE"}
+            </button>
+          </PixPanel>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** First-run choice: which way should a sideways swipe turn you? */
+export function TurnChoice({ onPick }: { onPick: (m: TurnMode) => void }) {
+  const opt = (m: TurnMode, title: string, line: string, arrow: string, turn: string) => (
+    <button onClick={() => onPick(m)} className="dd-pixbtn flex w-full items-center gap-3 px-3 py-3 text-left">
+      <span className="flex h-14 w-16 shrink-0 flex-col items-center justify-center border-2 border-[#07090c] bg-[#0b0d10]">
+        <span className="font-pixel text-[15px] leading-none text-[#efe3c8]">{arrow}</span>
+        <span className="mt-1 font-pixel text-[13px] leading-none" style={{ color: HI.amber }}>
+          {turn}
+        </span>
+      </span>
+      <span>
+        <PixTitle color={HI.amber}>
+          <span className="text-[11px]">{title}</span>
+        </PixTitle>
+        <span className="mt-1 block font-mono text-[11px] leading-snug text-[#c8ced4]">{rich(line)}</span>
+      </span>
+    </button>
+  );
+  return (
+    <div>
+      <PixTitle color="#ffb457">
+        <span className="text-[15px]">TURNING</span>
+      </PixTitle>
+      <p className="mt-2 font-mono text-[11.5px] leading-relaxed text-[#c8ced4]">
+        {rich("When you *swipe sideways*, which way should you turn? Pick what feels natural. You can change it any time in the =pause menu=.", HI.bone)}
+      </p>
+      <div className="mt-4 space-y-2">
+        {opt("standard", "STANDARD", "Swipe _left_ to turn _left_. Like pointing where you want to look.", "◂ swipe", "↺ left")}
+        {opt("inverted", "INVERTED", "Swipe _left_ to turn _right_. Like dragging the view with your finger.", "◂ swipe", "↻ right")}
+      </div>
+    </div>
+  );
+}
+
+function MenuBtn({ onClick, children }: { onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button onClick={onClick} className="dd-pixbtn inline-flex items-center justify-center gap-2 py-3.5 font-pixel text-[10.5px] tracking-widest text-bone">
+      {children}
+    </button>
+  );
+}
+
+export function HowToPlay() {
+  const beats: [string, string, string][] = [
+    ["Descend", "#ffb457", "Find your way through the dark by _lantern light_. +Turning is free+. Every step is a turn."],
+    ["Take the relic", "#ffc94d", "It waits in the ^deepest room^, and ~something waits with it~."],
+    ["Run", "#e8382f", "The moment you lift it, the labyrinth starts ~falling in~ behind you. _Rubble_ can't be crossed."],
+    ["Get out", "#79c25e", "Reach the =ladder= with the ^relic^ and today's trophy is yours. Die, and you wait for ~tomorrow~."],
+  ];
+  return (
+    <div>
+      <PixTitle color="#ffb457">
+        <span className="text-[15px]">HOW TO PLAY</span>
+      </PixTitle>
+      <ol className="mt-4 space-y-3">
+        {beats.map(([t, c, d], i) => (
+          <li key={t} className="flex gap-3">
+            <span className="font-pixel text-[10px] leading-5" style={{ color: c }}>
+              0{i + 1}
+            </span>
+            <span className="font-mono text-[11.5px] leading-relaxed text-bone/75">
+              <b className="font-display text-sm tracking-wide" style={{ color: c }}>
+                {t}
+              </b>
+              <br />
+              {rich(d)}
+            </span>
+          </li>
+        ))}
+      </ol>
+      <div className="mt-4 space-y-1.5 border-t border-stone/30 pt-3 font-mono text-[11px] leading-relaxed text-stonelit">
+        <p>
+          {rich("^Chests^ give one item from three. ~Some bite.~")}
+        </p>
+        <p>
+          {rich("~Traps~ are red. Look before you step.")}
+        </p>
+        <p>
+          {rich("=One run a day counts.= Your first run decides the day's ^trophy^ and proficiency. After that you can practise, but nothing is earned.")}
+        </p>
+        <p>
+          {rich("=Phone:= swipe to walk and turn, or switch to the pad. =Keyboard:= _WASD_, _Q/E_ to turn, _Space_ to strike, _F_ for your ability, _M_ for the map.")}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function Settings({ dateKey, onDateChange, soundOn, onToggleSound }: { dateKey: string; onDateChange: (k: string) => void; soundOn: boolean; onToggleSound: () => void }) {
+  const [controls, setControls] = useState<string>(() => {
+    try {
+      return localStorage.getItem("dd.controls") ?? (window.matchMedia?.("(pointer: coarse)").matches ? "swipe" : "pad");
+    } catch {
+      return "pad";
+    }
+  });
+  const [turn, setTurn] = useState<TurnMode>(getTurnMode);
+  const setMode = (m: "swipe" | "pad") => {
+    setControls(m);
+    try {
+      localStorage.setItem("dd.controls", m);
+    } catch {
+      /* storage unavailable */
+    }
+  };
+  return (
+    <div>
+      <PixTitle color="#ffb457">
+        <span className="text-[15px]">SETTINGS</span>
+      </PixTitle>
+      <div className="mt-4 space-y-3">
+        <button onClick={onToggleSound} className="dd-pixbtn flex w-full items-center justify-between px-4 py-3 font-pixel text-[10px] tracking-widest text-bone">
+          SOUND
+          <span className="inline-flex items-center gap-2">
+            {soundOn ? <IconSound className="h-4 w-4 text-lantern" /> : <IconMute className="h-4 w-4 text-stonelit" />}
+            {soundOn ? "ON" : "OFF"}
+          </span>
+        </button>
+        <div>
+          <p className="mb-1.5 font-pixel text-[9px] tracking-widest text-stonelit">TOUCH CONTROLS</p>
+          <div className="grid grid-cols-2 gap-2">
+            {(["swipe", "pad"] as const).map((m) => (
+              <button
+                key={m}
+                onClick={() => setMode(m)}
+                className="dd-pixbtn py-3 font-pixel text-[10px] tracking-widest"
+                style={{ color: controls === m ? "#ffb457" : "#6b7683", borderColor: controls === m ? "#ffb45788" : undefined }}
+              >
+                {m.toUpperCase()}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div>
+          <p className="mb-1.5 font-pixel text-[9px] tracking-widest text-stonelit">SWIPE TURNING</p>
+          <div className="grid grid-cols-2 gap-2">
+            {(["standard", "inverted"] as const).map((m) => (
+              <button
+                key={m}
+                onClick={() => {
+                  setTurnMode(m);
+                  setTurn(m);
+                }}
+                className="dd-pixbtn py-3 font-pixel text-[10px] tracking-widest"
+                style={{ color: turn === m ? "#ffb457" : "#6b7683" }}
+              >
+                {m.toUpperCase()}
+              </button>
+            ))}
+          </div>
+        </div>
+        {DEBUG && (
+        <div className="border-t border-stone/30 pt-3">
+          <p className="mb-1.5 font-pixel text-[9px] tracking-widest text-stonelit">DATE (TESTING)</p>
+          <div className="flex gap-2">
+            <input
+              type="date"
+              value={dateKey}
+              onChange={(e) => onDateChange(e.target.value || todayKey())}
+              className="dd-pixbtn min-w-0 flex-1 bg-void/70 px-3 py-2 font-mono text-xs text-bone outline-none [color-scheme:dark]"
+            />
+            <button onClick={() => onDateChange(todayKey())} className="dd-pixbtn px-3 py-2 font-pixel text-[9px] tracking-wider text-stonelit">
+              TODAY
+            </button>
+          </div>
+        </div>
+        )}
+      </div>
+    </div>
+  );
+}

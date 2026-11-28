@@ -1,0 +1,287 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Cinzel", "Iowan Old Style", Georgia, serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", monospace;
+  --font-pixel: "Silkscreen", "JetBrains Mono", monospace;
+
+  --color-void: #070809;
+  --color-pit: #0b0d10;
+  --color-charcoal: #14171b;
+  --color-slate2: #1e242b;
+  --color-stone: #39424c;
+  --color-stonelit: #6b7683;
+  --color-bone: #cfd6dd;
+
+  --color-lantern: #ffb457;
+  --color-lanternhot: #ff8a2b;
+  --color-lanternpale: #ffd9a0;
+  --color-torch: #ff7a3d;
+
+  --color-moss: #79c25e;
+  --color-arcane: #a473ff;
+  --color-blood: #e8382f;
+  --color-ember: #ff6a3d;
+  --color-gold: #ffc94d;
+  --color-teal: #2fd4c4;
+  --color-steel: #b8c4d0;
+  --color-signal: #59a5ff;
+}
+
+:root {
+  color-scheme: dark;
+  --accent: #ffb457;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: #070809;
+  color: #cfd6dd;
+  font-family: var(--font-mono);
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior: none;
+  touch-action: manipulation;
+}
+
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+canvas {
+  display: block;
+}
+
+/* ---- Dungeon scrollbars ---- */
+.dd-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--accent) 55%, #14171b) #0b0d10;
+}
+.dd-scroll::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+.dd-scroll::-webkit-scrollbar-track {
+  background: #0b0d10;
+  border-left: 1px solid #1e242b;
+}
+.dd-scroll::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 70%, #14171b), #2a323b);
+  border: 2px solid #0b0d10;
+  border-radius: 0;
+}
+.dd-scroll::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, var(--accent), #39424c);
+}
+
+/* ---- Texture overlays ---- */
+.dd-grain::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.32;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+}
+
+.dd-scan {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.22) 0px,
+    rgba(0, 0, 0, 0.22) 1px,
+    rgba(0, 0, 0, 0) 1px,
+    rgba(0, 0, 0, 0) 3px
+  );
+}
+
+.dd-vignette {
+  background: radial-gradient(
+    ellipse at 50% 52%,
+    rgba(0, 0, 0, 0) 38%,
+    rgba(4, 5, 7, 0.5) 78%,
+    rgba(2, 2, 4, 0.92) 100%
+  );
+}
+
+/* ---- Panels ---- */
+.dd-panel {
+  background: linear-gradient(160deg, rgba(30, 36, 43, 0.92), rgba(11, 13, 16, 0.94));
+  border: 1px solid rgba(107, 118, 131, 0.28);
+  box-shadow:
+    inset 0 1px 0 rgba(207, 214, 221, 0.06),
+    0 18px 40px -18px rgba(0, 0, 0, 0.9);
+}
+
+.dd-notch {
+  clip-path: polygon(0 8px, 8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%);
+}
+
+.dd-btn {
+  position: relative;
+  border: 1px solid rgba(107, 118, 131, 0.35);
+  background: linear-gradient(180deg, rgba(57, 66, 76, 0.55), rgba(11, 13, 16, 0.85));
+  transition:
+    transform 90ms ease,
+    background 140ms ease,
+    border-color 140ms ease,
+    box-shadow 140ms ease;
+}
+.dd-btn:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--accent) 70%, transparent);
+  background: linear-gradient(180deg, rgba(57, 66, 76, 0.8), rgba(20, 23, 27, 0.9));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent), 0 0 22px -6px var(--accent);
+}
+.dd-btn:active:not(:disabled) {
+  transform: translateY(1px) scale(0.985);
+}
+.dd-btn:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+.dd-key {
+  font-family: var(--font-pixel);
+  font-size: 9px;
+  line-height: 1;
+  padding: 3px 4px 2px;
+  border: 1px solid rgba(107, 118, 131, 0.4);
+  background: rgba(7, 8, 9, 0.7);
+  color: #8f9aa6;
+}
+
+/* ---- Animations ---- */
+@keyframes dd-flicker {
+  0%, 100% { opacity: 1; }
+  42% { opacity: 0.86; }
+  46% { opacity: 1; }
+  71% { opacity: 0.9; }
+  74% { opacity: 1; }
+}
+.dd-flicker { animation: dd-flicker 4.2s infinite steps(1, end); }
+
+@keyframes dd-rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.dd-rise { animation: dd-rise 520ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+
+@keyframes dd-pop {
+  0% { opacity: 0; transform: scale(0.94); }
+  60% { transform: scale(1.012); }
+  100% { opacity: 1; transform: scale(1); }
+}
+.dd-pop { animation: dd-pop 260ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+
+@keyframes dd-shake {
+  0% { transform: translate(0, 0); }
+  20% { transform: translate(-5px, 3px); }
+  40% { transform: translate(4px, -3px); }
+  60% { transform: translate(-3px, -2px); }
+  80% { transform: translate(3px, 2px); }
+  100% { transform: translate(0, 0); }
+}
+.dd-shake { animation: dd-shake 300ms ease-out; }
+
+@keyframes dd-pulse-ring {
+  0% { opacity: 0.85; transform: scale(0.9); }
+  100% { opacity: 0; transform: scale(1.5); }
+}
+.dd-ring { animation: dd-pulse-ring 700ms ease-out forwards; }
+
+@keyframes dd-ember-drift {
+  0% { transform: translate3d(0, 0, 0); opacity: 0; }
+  12% { opacity: 0.9; }
+  100% { transform: translate3d(var(--dx, 20px), -120px, 0); opacity: 0; }
+}
+
+@keyframes dd-sweep {
+  0% { transform: translateX(-120%); }
+  100% { transform: translateX(220%); }
+}
+.dd-sweep { animation: dd-sweep 3.4s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+
+@keyframes dd-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.25; }
+}
+.dd-blink { animation: dd-blink 1.05s steps(1, end) infinite; }
+/* Old Maw: letters rise out of a blur, hold, then drift up and dissolve, each a beat after the last */
+@keyframes dd-maw-letter {
+  0% { opacity: 0; filter: blur(6px); transform: translate(var(--jx, 0), calc(10px + var(--jy, 0))); }
+  14% { opacity: 1; filter: blur(0); transform: translate(0, 0); }
+  68% { opacity: 1; filter: blur(0); transform: translate(0, 0); }
+  100% { opacity: 0; filter: blur(5px); transform: translate(calc(var(--jx, 0) * -1), calc(-12px + var(--jy, 0))); }
+}
+.dd-maw-letter {
+  display: inline-block;
+  opacity: 0;
+  animation: dd-maw-letter 3.4s cubic-bezier(0.22, 0.8, 0.3, 1) forwards;
+}
+/* in the log: letters fade in one after another, then stay */
+@keyframes dd-maw-letter-log {
+  0% { opacity: 0; filter: blur(3px); transform: translateY(3px); }
+  100% { opacity: 1; filter: blur(0); transform: translateY(0); }
+}
+.dd-maw-letter-log {
+  display: inline-block;
+  opacity: 0;
+  animation: dd-maw-letter-log 0.5s ease-out forwards;
+}
+@keyframes dd-maw-letter-still {
+  0% { opacity: 0; }
+  14% { opacity: 1; }
+  68% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dd-maw-letter { animation-name: dd-maw-letter-still; filter: none; transform: none; }
+  .dd-maw-letter-log { animation: none; opacity: 1; }
+}
+
+/* logo: the lantern flame flickers, the glow breathes */
+@keyframes dd-logo-flame { 0%, 100% { opacity: 1; } 42% { opacity: 1; } 44% { opacity: 0.55; } 47% { opacity: 1; } 71% { opacity: 0.8; } 74% { opacity: 1; } }
+.dd-logo-flame { animation: dd-logo-flame 3.6s infinite steps(1, end); }
+@keyframes dd-logo-glow { 0%, 100% { opacity: 0.85; } 50% { opacity: 1.15; } }
+.dd-logo-glow { animation: dd-logo-glow 4.8s ease-in-out infinite; transform-origin: 36px 38px; }
+@media (prefers-reduced-motion: reduce) { .dd-logo-flame, .dd-logo-glow { animation: none; } }
+
+/* the relic on the menu: a slow float, a breathing glow, a few rising motes */
+@keyframes dd-relic-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+.dd-relic-float { animation: dd-relic-float 4.2s ease-in-out infinite; filter: drop-shadow(0 0 10px rgba(255,201,77,0.35)); }
+@keyframes dd-relic-shadow { 0%, 100% { transform: scaleX(1); opacity: 0.7; } 50% { transform: scaleX(0.8); opacity: 0.45; } }
+.dd-relic-shadow { animation: dd-relic-shadow 4.2s ease-in-out infinite; }
+@keyframes dd-relic-glow { 0%, 100% { opacity: 0.8; transform: scale(1); } 50% { opacity: 1; transform: scale(1.06); } }
+.dd-relic-glow { animation: dd-relic-glow 4.2s ease-in-out infinite; }
+@keyframes dd-relic-mote { 0% { transform: translateY(0); opacity: 0; } 15% { opacity: 0.9; } 100% { transform: translateY(-110px); opacity: 0; } }
+.dd-relic-mote { animation: dd-relic-mote 3.9s linear infinite; opacity: 0; box-shadow: 0 0 6px #ffc94d; }
+@media (prefers-reduced-motion: reduce) { .dd-relic-float, .dd-relic-shadow, .dd-relic-glow, .dd-relic-mote { animation: none; } }
+
+/* pixel-kit button: a dark iron plate with a hard outline and a bevel */
+.dd-pixbtn {
+  position: relative;
+  border: 2px solid #07090c;
+  background: #1c2026;
+  box-shadow: inset 0 2px 0 #3a424b, inset 0 -2px 0 #0b0d10, 0 2px 0 rgba(0, 0, 0, 0.7);
+  transition: transform 80ms ease, filter 120ms ease;
+}
+.dd-pixbtn:hover:not(:disabled) { filter: brightness(1.25); }
+.dd-pixbtn:active:not(:disabled) { transform: translateY(2px); box-shadow: inset 0 2px 0 #3a424b, inset 0 -2px 0 #0b0d10; }
+.dd-pixbtn:disabled { opacity: 0.4; cursor: not-allowed; }
+.dd-pixbtn-hot { background: #2a2116; box-shadow: inset 0 2px 0 #c9922e, inset 0 -2px 0 #4a2e10, 0 2px 0 rgba(0, 0, 0, 0.7), 0 0 26px -10px #ffb457; }
+
+/* DESCEND: a thick amber pixel outline around a dark plate, lit along the top */
+.dd-descend {
+  --c: #ffb457;
+  border: 3px solid var(--c);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 14%, transparent), color-mix(in srgb, var(--c) 4%, transparent) 40%, #0f1215);
+  box-shadow: 0 0 0 3px #07090c, inset 0 0 0 3px #07090c, inset 0 6px 0 color-mix(in srgb, var(--c) 22%, transparent), 0 4px 0 3px #07090c, 0 0 34px -6px var(--c);
+  transition: transform 80ms ease, filter 120ms ease;
+}
+.dd-descend:hover { filter: brightness(1.15); }
+.dd-descend:active { transform: translateY(3px); }
