@@ -703,8 +703,8 @@ export function GameView({
 
       {/* ---------------- first-run guidance ---------------- */}
       {s.turn < 2 && !s.openChest && (
-        <div className="pointer-events-none absolute inset-x-0 top-1/2 z-10 flex justify-center px-4">
-          <div className="dd-pop max-w-md border-2 border-[#07090c] bg-[#1c2026]/95 px-4 py-3 text-center" style={{ boxShadow: "inset 0 2px 0 #3a424b, inset 0 -2px 0 #0b0d10, 0 3px 0 rgba(0,0,0,0.6)" }}>
+        <div className="pointer-events-none absolute inset-x-0 top-[36%] z-30 flex justify-center px-4">
+          <PixPanel scale={2} className="dd-pop max-w-sm px-3 py-2 text-center">
             <p className="font-display text-lg tracking-wide text-bone">The ladder is behind you.</p>
             {controls === "swipe" ? (
               <p className="mt-1 font-mono text-[11px] leading-relaxed text-stonelit">
@@ -722,7 +722,7 @@ export function GameView({
             <p className="mt-1.5 font-pixel text-[9px] tracking-widest" style={{ color: accent }}>
               FIND THE RELIC. THEN RUN.
             </p>
-          </div>
+          </PixPanel>
         </div>
       )}
 
@@ -740,13 +740,13 @@ export function GameView({
       {/* ---------------- bottom ---------------- */}
       <div ref={bottomRef} className="pointer-events-none absolute inset-x-0 bottom-0 z-20 space-y-1.5 p-2 sm:p-3">
         {/* log */}
-        <div className="max-w-xl space-y-0.5">
+        <div className="-mx-2 max-w-xl space-y-0.5 px-2 py-1 sm:-mx-3 sm:px-3" style={{ background: "linear-gradient(90deg, rgba(7,9,12,0.72) 0%, rgba(7,9,12,0.5) 60%, rgba(7,9,12,0) 100%)" }}>
           {logTail.map((l, i) => (
             <p
               key={l.id}
               className="truncate font-mono text-[10.5px] leading-snug sm:text-[11.5px]"
               style={{
-                opacity: 0.28 + (i / Math.max(1, logTail.length - 1)) * 0.72,
+                opacity: 0.45 + (i / Math.max(1, logTail.length - 1)) * 0.55,
                 color: l.tone === "maw" ? "#e8a593" : l.tone === "bad" ? "#ff8b7d" : l.tone === "good" ? "#a7e08c" : l.tone === "gold" ? "#ffd98a" : l.tone === "arcane" ? "#c8a6ff" : "#98a3ae",
                 textShadow: "0 1px 3px rgba(0,0,0,0.9)",
               }}
