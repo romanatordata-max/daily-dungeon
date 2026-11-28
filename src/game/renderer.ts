@@ -904,11 +904,19 @@ export class Renderer {
           if (!this.vis[i] || s.tiles[i] !== TILE.FLOOR) continue;
           const fvar = floorVariant(x, z);
           const prop = tileHash(x, z, 71) % 100;
-          if (fvar !== 3 && prop >= 12) continue;
+          // dead ends: whoever got here first never left
+          let exits = 0, ox = 0, oz = 0;
+          for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+            const t = s.tiles[(z + dz) * s.w + (x + dx)];
+            if (t !== undefined && t !== TILE.WALL) { exits++; ox = dx; oz = dz; }
+          }
+          const dead = exits === 1 && !busy.has(i);
+          if (!dead && fvar !== 3 && prop >= 19) continue;
           const L = this.lightAt(x + 0.5, z + 0.5);
           if (L.d > R2) continue;
           if (fvar === 3) solids.push({ d: L.d, p: L.pd, fn: () => this.drip(x, z, L, time) });
-          if (prop < 12 && !busy.has(i) && fvar !== 3) solids.push({ d: L.d + 0.01, p: L.pd, fn: () => this.clutter(s, x, z, L, time, prop) });
+          if (dead) solids.push({ d: L.d + 0.01, p: L.pd, fn: () => this.remains(x, z, ox, oz, L) });
+          else if (prop < 19 && !busy.has(i) && fvar !== 3) solids.push({ d: L.d + 0.01, p: L.pd, fn: () => this.clutter(s, x, z, L, time, prop) });
         }
     }
 
@@ -1395,6 +1403,37 @@ export class Renderer {
       this.box(0.128, 0, -0.037, 0.17, 0.051, 0.037, bone, edge, rot);
       const rot2 = { ex: cx + 0.05, ez: cz - 0.04, sin: Math.sin(roll + 1.3), cos: Math.cos(roll + 1.3) };
       this.box(-0.102, 0, -0.017, 0.102, 0.031, 0.017, bone, edge, rot2);
+    } else if (roll >= 12 && roll < 15) {
+      // clay urns, one of them cracked open
+      const clay = lit([150, 92, 58]);
+      const clayD = lit([108, 64, 40]);
+      this.box(cx - 0.07, 0, cz - 0.07, cx + 0.07, 0.15, cz + 0.07, clay, edge);
+      this.box(cx - 0.045, 0.15, cz - 0.045, cx + 0.045, 0.19, cz + 0.045, clayD, edge);
+      const bx = cx - corner[0] * 0.17, bz = cz + corner[1] * 0.02;
+      this.box(bx - 0.055, 0, bz - 0.055, bx + 0.055, 0.07, bz + 0.055, clayD, edge);
+      this.box(bx + 0.07, 0, bz - 0.02, bx + 0.11, 0.018, bz + 0.03, clay, edge);
+      this.box(bx - 0.03, 0, bz + 0.07, bx + 0.01, 0.015, bz + 0.1, clay, edge);
+    } else if (roll >= 15 && roll < 17) {
+      // candle stubs someone left burning
+      const flick = 0.8 + 0.2 * Math.sin(time * 11 + x * 5) * Math.sin(time * 7.3 + z);
+      const wax = lit([226, 214, 180]);
+      const stubs: [number, number, number][] = [[0, 0, 0.09], [0.06, 0.03, 0.06], [-0.04, 0.05, 0.045]];
+      for (const [sx, sz, h] of stubs) {
+        const px = cx + sx * corner[0], pz = cz + sz * corner[1];
+        this.box(px - 0.016, 0, pz - 0.016, px + 0.016, h, pz + 0.016, wax, edge);
+        this.box(px - 0.007, h, pz - 0.007, px + 0.007, h + 0.03 * flick, pz + 0.007, () => this.emissive([255, 196, 96], L.lantern, L.amb, 1, flick), "");
+      }
+      this.addGlow(cx, 0.1, cz, 0.3, "#ffb457", 0.3 * flick);
+    } else if (roll >= 17) {
+      // a length of chain hanging from the ceiling
+      const iron = lit([70, 76, 82]);
+      const hx = cx - corner[0] * 0.1, hz = cz - corner[1] * 0.1;
+      const n = 5 + (tileHash(x, z, 83) % 4);
+      for (let k = 0; k < n; k++) {
+        const y1 = 1 - k * 0.07, y0 = y1 - 0.075;
+        if (k & 1) this.box(hx - 0.008, y0, hz - 0.03, hx + 0.008, y1, hz + 0.03, iron, edge);
+        else this.box(hx - 0.03, y0, hz - 0.008, hx + 0.03, y1, hz + 0.008, iron, edge);
+      }
     } else {
       // a skull, facing out of its corner
       const bone = lit([214, 204, 178]);
@@ -1404,6 +1443,51 @@ export class Renderer {
       this.box(-0.06, 0, 0.076, 0.06, 0.051, 0.111, bone, edge, rot);
       this.box(-0.054, 0.06, 0.083, -0.014, 0.095, 0.088, dark, "", rot);
       this.box(0.014, 0.06, 0.083, 0.054, 0.095, 0.088, dark, "", rot);
+    }
+  }
+
+  /** A delver who ran out of corridor: slumped against the back wall of a dead end, facing the way out. */
+  private remains(x: number, z: number, ox: number, oz: number, L: LightSample) {
+    const lit = (c: RGB) => (f: number) => this.tint(c, L.lantern, L.amb, f, L.d, L.sight, 0.05);
+    const edge = "rgba(7,9,12,0.7)";
+    const bone = lit([206, 196, 170]);
+    const dark = lit([34, 30, 26]);
+    const r = { ex: x + 0.5, ez: z + 0.5, sin: ox, cos: oz };
+    const b = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, c = bone, e = edge) => this.box(x0, y0, z0, x1, y1, z1, c, e, r);
+    const h = tileHash(x, z, 89);
+    const flip = (h & 1) ? 1 : -1; // which end the head lies at
+    const bx = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, c = bone, e = edge) =>
+      flip > 0 ? b(x0, y0, z0, x1, y1, z1, c, e) : b(-x1, y0, z0, -x0, y1, z1, c, e);
+    // a dark stain, then the body lying on its side along the back wall
+    bx(-0.34, 0, -0.44, 0.3, 0.004, -0.2, dark, "");
+    bx(-0.34, 0, -0.41, -0.235, 0.09, -0.3);
+    bx(-0.325, 0.034, -0.302, -0.3, 0.06, -0.297, dark, "");
+    bx(-0.275, 0.034, -0.302, -0.25, 0.06, -0.297, dark, "");
+    bx(-0.33, 0, -0.3, -0.25, 0.028, -0.27);
+    bx(-0.235, 0.02, -0.37, 0.0, 0.045, -0.34);
+    for (let k = 0; k < 4; k++) bx(-0.205 + k * 0.05, 0, -0.42, -0.18 + k * 0.05, 0.085 - k * 0.01, -0.29);
+    bx(0.0, 0, -0.4, 0.085, 0.05, -0.3);
+    bx(0.085, 0, -0.39, 0.26, 0.03, -0.36);
+    bx(0.085, 0, -0.33, 0.22, 0.03, -0.3);
+    bx(0.22, 0, -0.33, 0.25, 0.026, -0.17);
+    bx(0.26, 0, -0.39, 0.32, 0.03, -0.35);
+    // one arm reaching for the way out
+    bx(-0.16, 0, -0.29, 0.0, 0.026, -0.26);
+    bx(-0.03, 0, -0.26, 0.0, 0.024, -0.08);
+    bx(-0.045, 0, -0.08, 0.02, 0.02, -0.04);
+    // and what they were carrying
+    if (h % 3 === 0) {
+      const rust = lit([120, 84, 60]);
+      bx(0.06, 0, -0.14, 0.32, 0.016, -0.115, rust);
+      bx(0.03, 0, -0.17, 0.06, 0.022, -0.085, lit([90, 70, 50]));
+    } else if (h % 3 === 1) {
+      const iron = lit([62, 68, 74]);
+      bx(-0.3, 0, -0.2, -0.2, 0.075, -0.12, iron);
+      bx(-0.28, 0.075, -0.18, -0.22, 0.09, -0.14, iron);
+    } else {
+      const leather = lit([96, 66, 44]);
+      bx(0.2, 0, -0.27, 0.34, 0.09, -0.16, leather);
+      bx(0.2, 0.09, -0.25, 0.34, 0.105, -0.2, lit([72, 48, 32]));
     }
   }
 
