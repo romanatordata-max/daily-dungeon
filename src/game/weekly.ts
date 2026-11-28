@@ -73,8 +73,12 @@ export function modDays(key: string): string[] {
   return days.sort((a, b) => a - b).map((d) => keyOf(monday + d));
 }
 
+/** Weekly modifiers are built but parked until after launch. Flip this to bring them back. */
+export const MODS_ENABLED = false;
+
 /** The modifier in force on this date, if any. */
 export function activeMod(key: string): ModDef | null {
+  if (!MODS_ENABLED) return null;
   return modDays(key).includes(key) ? modFor(key) : null;
 }
 

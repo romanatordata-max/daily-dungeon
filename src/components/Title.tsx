@@ -10,7 +10,7 @@ import { getTurnMode, setTurnMode, type TurnMode } from "../game/prefs";
 import { HI, PixPanel, PixTitle, rich } from "./pix";
 import { dayResult, runKey, streaks } from "../game/history";
 import { IconLock, IconMute, IconSound, IconTrophy } from "./Icons";
-import { activeMod, countdown, gauntletClosesIn, gauntletOpensIn, isSunday, modDays, modFor, weekdayName } from "../game/weekly";
+import { MODS_ENABLED, activeMod, countdown, gauntletClosesIn, gauntletOpensIn, isSunday, modDays, modFor, weekdayName } from "../game/weekly";
 
 const DEBUG = typeof window !== "undefined" && new URLSearchParams(window.location.search).has("debug");
 
@@ -105,8 +105,8 @@ export function Title({
           )}
         </div>
 
-        {/* this week's modifier: strikes on one or two days */}
-        <div className={`dd-rise mx-auto max-w-[19rem] text-center ${short ? "mt-2" : "mt-3"}`} style={{ animationDelay: "110ms" }}>
+        {/* this week's modifier: strikes on one or two days (parked: MODS_ENABLED) */}
+        {MODS_ENABLED && <div className={`dd-rise mx-auto max-w-[19rem] text-center ${short ? "mt-2" : "mt-3"}`} style={{ animationDelay: "110ms" }}>
           <span className="inline-block border-2 border-[#07090c] bg-[#14171b] px-2 py-0.5" style={{ boxShadow: `inset 0 0 0 1px ${mod.accent}${modToday ? "cc" : "44"}` }}>
             <PixTitle color={modToday ? mod.accent : "#8f9aa6"}>
               <span className="text-[8px] tracking-[0.25em]">
@@ -115,7 +115,7 @@ export function Title({
             </PixTitle>
           </span>
           {modToday && <p className="mt-1 font-mono text-[10px] leading-snug text-[#8f9aa6]">{rich(mod.blurb)}</p>}
-        </div>
+        </div>}
 
         {/* today's relic, filling the gap above the menu */}
         <div className={`dd-rise flex flex-1 items-center justify-center py-1 ${short ? "min-h-[4.5rem]" : "min-h-[6.5rem]"}`} style={{ animationDelay: "140ms" }}>
@@ -157,6 +157,12 @@ export function Title({
         </nav>
 
         <p className="mt-4 text-center font-mono text-[10px] text-[#6b7683]">{rich("Same maze for *everyone* today. No accounts, no ~rerolls~.", HI.bone)}</p>
+        <p className="mt-2 text-center font-mono text-[10px] text-[#6b7683]">
+          A game by{" "}
+          <a href="https://david-roman-portfolio.vercel.app" target="_blank" rel="noopener" className="text-[#c8ced4] underline decoration-[#4a545c] underline-offset-2 hover:text-[#ffb457]">
+            David Roman
+          </a>
+        </p>
       </div>
 
       {card && (
