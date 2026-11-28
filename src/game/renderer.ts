@@ -1,5 +1,5 @@
 import { ENEMIES } from "./content";
-import { awareness, hasLOS, ladderTile, lightRadius, spawnPoint, type GameState } from "./engine";
+import { awareness, hasLOS, ladderTile, lightRadius, relicOf, spawnPoint, type GameState } from "./engine";
 import { idx } from "./maze";
 import { tileHash } from "./rng";
 import { TILE, type Enemy } from "./types";
@@ -8,7 +8,6 @@ import { AMB_TINT, FOG, PAL, WARM_TINT, ditherByte, ditherLight, hexToRgb, type 
 import { TEX_SIZE, getTextures, type TextureAtlas } from "./art/textures";
 import { getSkins, type SkinSet } from "./art/skins";
 import { relicCanvas } from "./art/relicArt";
-import { relicFor } from "./lore";
 
 export interface Cam {
   x: number;
@@ -898,6 +897,8 @@ export class Renderer {
       for (const ch of s.chests) busy.add(idx(s.w, ch.x, ch.z));
       for (const tr of s.traps) busy.add(idx(s.w, tr.x, tr.z));
       busy.add(idx(s.w, s.maze.relic.x, s.maze.relic.z));
+      if (s.shrine) busy.add(idx(s.w, s.shrine.x, s.shrine.z));
+      if (s.lever) busy.add(idx(s.w, s.lever.x, s.lever.z));
       for (let z = 0; z < s.h; z++)
         for (let x = 0; x < s.w; x++) {
           const i = idx(s.w, x, z);
@@ -907,7 +908,7 @@ export class Renderer {
           // dead ends: whoever got here first never left
           let exits = 0, ox = 0, oz = 0;
           for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
-            const t = s.tiles[(z + dz) * s.w + (x + dx)];
+            const t = s.maze.tiles[(z + dz) * s.w + (x + dx)]; // the maze as it was dug (a sealed vault still counts as open)
             if (t !== undefined && t !== TILE.WALL) { exits++; ox = dx; oz = dz; }
           }
           const dead = exits === 1 && !busy.has(i);
@@ -920,9 +921,21 @@ export class Renderer {
         }
     }
 
+    // the shrine, and the lever
+    if (s.shrine && this.vis[idx(s.w, s.shrine.x, s.shrine.z)]) {
+      const sh = s.shrine;
+      const L = this.lightAt(sh.x + 0.5, sh.z + 0.5);
+      if (L.d <= R + 2) solids.push({ d: L.d + 0.02, p: L.pd, fn: () => this.shrineAltar(s, sh.x, sh.z, sh.used, L, time) });
+    }
+    if (s.lever && this.vis[idx(s.w, s.lever.x, s.lever.z)]) {
+      const lv = s.lever;
+      const L = this.lightAt(lv.x + 0.5, lv.z + 0.5);
+      if (L.d <= R + 2) solids.push({ d: L.d + 0.03, p: L.pd, fn: () => this.leverOnWall(lv.x, lv.z, lv.dir, lv.pulled, L, time) });
+    }
+
     for (const ch of s.chests) {
       const i = idx(s.w, ch.x, ch.z);
-      if (!this.vis[i]) continue;
+      if (!this.vis[i] || s.tiles[i] === TILE.WALL) continue; // a vault chest stays hidden until the wall opens
       const L = this.lightAt(ch.x + 0.5, ch.z + 0.5);
       if (L.d > R + 2) continue;
       solids.push({
@@ -1207,9 +1220,10 @@ export class Renderer {
   /** Today's relic sprite, turned into rows of little voxels (merged runs of one colour). */
   private relicVox: { key: string; runs: { x0: number; x1: number; y: number; c: RGB }[] } | null = null;
 
-  private relicRuns(dateKey: string) {
-    if (this.relicVox?.key === dateKey) return this.relicVox.runs;
-    const cv = relicCanvas(relicFor(dateKey));
+  private relicRuns(g: GameState) {
+    const key = `${g.mode}:${g.dateKey}`;
+    if (this.relicVox?.key === key) return this.relicVox.runs;
+    const cv = relicCanvas(relicOf(g));
     const d = cv.getContext("2d")!.getImageData(0, 0, 18, 18).data;
     const runs: { x0: number; x1: number; y: number; c: RGB }[] = [];
     for (let y = 0; y < 18; y++) {
@@ -1228,7 +1242,7 @@ export class Renderer {
         x = e;
       }
     }
-    this.relicVox = { key: dateKey, runs };
+    this.relicVox = { key, runs };
     return runs;
   }
 
@@ -1248,7 +1262,7 @@ export class Renderer {
     const P = 0.024;
     const base = 4.6 * V + bob;
     const glow = 0.86 + Math.sin(time * 2.2) * 0.08;
-    for (const r of this.relicRuns(g.dateKey)) {
+    for (const r of this.relicRuns(g)) {
       const [cr, cg, cb] = r.c;
       const y0 = base + (17 - r.y) * P;
       this.box(
@@ -1446,6 +1460,63 @@ export class Renderer {
     }
   }
 
+  /** A shrine to Old Maw: an altar against the wall under a carved face whose eyes burn until you bargain. */
+  private shrineAltar(s: GameState, x: number, z: number, used: boolean, L: LightSample, time: number) {
+    const D4: [number, number][] = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+    const back = D4.find(([dx, dz]) => s.maze.tiles[(z + dz) * s.w + (x + dx)] === TILE.WALL) ?? [0, -1];
+    const r = { ex: x + 0.5, ez: z + 0.5, sin: -back[0], cos: -back[1] };
+    const lit = (c: RGB) => (f: number) => this.tint(c, L.lantern, L.amb, f, L.d, L.sight, 0.05);
+    const edge = "rgba(7,9,12,0.75)";
+    const pulse = used ? 0 : 0.7 + 0.3 * Math.sin(time * 2.1);
+    const glow = (c: RGB, k: number) => () => (used ? this.tint([40, 30, 28], L.lantern, L.amb, 1, L.d, L.sight, 0) : this.emissive(c, L.lantern, L.amb, 1, k));
+    const b = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, c: (f: number) => string, e = edge) => this.box(x0, y0, z0, x1, y1, z1, c, e, r);
+    const stone = lit([96, 92, 88]);
+    const stoneD = lit([62, 58, 56]);
+    b(-0.24, 0, -0.5, 0.24, 0.1, -0.2, stoneD);
+    b(-0.17, 0.1, -0.49, 0.17, 0.4, -0.25, stone);
+    b(-0.21, 0.4, -0.5, 0.21, 0.44, -0.23, stoneD);
+    // the face carved into the wall above
+    b(-0.2, 0.5, -0.5, 0.2, 0.9, -0.47, stoneD);
+    b(-0.12, 0.55, -0.471, 0.12, 0.64, -0.465, lit([14, 10, 10]), "");
+    for (let k = 0; k < 4; k++) b(-0.1 + k * 0.06, 0.615, -0.468, -0.075 + k * 0.06, 0.64, -0.462, lit([214, 204, 178]), "");
+    b(-0.11, 0.74, -0.47, -0.05, 0.78, -0.462, glow([255, 70, 50], pulse), "");
+    b(0.05, 0.74, -0.47, 0.11, 0.78, -0.462, glow([255, 70, 50], pulse), "");
+    // two candles on the altar
+    for (const cx of [-0.12, 0.12]) {
+      b(cx - 0.018, 0.44, -0.4, cx + 0.018, 0.52, -0.364, lit([226, 214, 180]));
+      if (!used) b(cx - 0.008, 0.52, -0.39, cx + 0.008, 0.555, -0.374, () => this.emissive([255, 196, 96], L.lantern, L.amb, 1, 0.9), "");
+    }
+    if (!used) {
+      const wx = x + 0.5 + back[0] * 0.44, wz = z + 0.5 + back[1] * 0.44;
+      this.addGlow(wx, 0.7, wz, 0.5, "#ff4632", 0.28 * pulse);
+      this.addGlow(x + 0.5 + back[0] * 0.38, 0.52, z + 0.5 + back[1] * 0.38, 0.32, "#ffb457", 0.25);
+    }
+  }
+
+  /** An iron lever on a wall: up until pulled, then down. A small glint so it can be spotted. */
+  private leverOnWall(x: number, z: number, dir: number, pulled: boolean, L: LightSample, time: number) {
+    const D4: [number, number][] = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+    const [dx, dz] = D4[dir];
+    const r = { ex: x + 0.5 + dx * 0.5, ez: z + 0.5 + dz * 0.5, sin: -dx, cos: -dz };
+    const lit = (c: RGB) => (f: number) => this.tint(c, L.lantern, L.amb, f, L.d, L.sight, 0.06);
+    const edge = "rgba(7,9,12,0.8)";
+    const b = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, c: (f: number) => string, e = edge) => this.box(x0, y0, z0, x1, y1, z1, c, e, r);
+    const iron = lit([84, 90, 96]);
+    b(-0.08, 0.4, 0, 0.08, 0.64, 0.025, lit([58, 62, 68]));
+    b(-0.016, 0.43, 0.025, 0.016, 0.61, 0.03, lit([12, 12, 14]), "");
+    const sgn = pulled ? -1 : 1;
+    const y = 0.52;
+    b(-0.013, y + Math.min(0, sgn * 0.05), 0.03, 0.013, y + Math.max(0, sgn * 0.05), 0.08, iron);
+    b(-0.013, y + Math.min(sgn * 0.04, sgn * 0.1), 0.07, 0.013, y + Math.max(sgn * 0.04, sgn * 0.1), 0.11, iron);
+    b(-0.013, y + Math.min(sgn * 0.09, sgn * 0.15), 0.1, 0.013, y + Math.max(sgn * 0.09, sgn * 0.15), 0.14, iron);
+    const ky = y + sgn * 0.17;
+    b(-0.03, ky - 0.03, 0.12, 0.03, ky + 0.03, 0.17, lit([170, 52, 40]));
+    if (!pulled) {
+      const wx = x + 0.5 + dx * 0.36, wz = z + 0.5 + dz * 0.36;
+      this.addGlow(wx, ky, wz, 0.16, "#ffd98a", 0.16 + 0.1 * Math.sin(time * 3));
+    }
+  }
+
   /** A delver who ran out of corridor: slumped against the back wall of a dead end, facing the way out. */
   private remains(x: number, z: number, ox: number, oz: number, L: LightSample) {
     const lit = (c: RGB) => (f: number) => this.tint(c, L.lantern, L.amb, f, L.d, L.sight, 0.05);
@@ -1453,9 +1524,12 @@ export class Renderer {
     const bone = lit([206, 196, 170]);
     const dark = lit([34, 30, 26]);
     const r = { ex: x + 0.5, ez: z + 0.5, sin: ox, cos: oz };
-    const b = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, c = bone, e = edge) => this.box(x0, y0, z0, x1, y1, z1, c, e, r);
     const h = tileHash(x, z, 89);
-    const flip = (h & 1) ? 1 : -1; // which end the head lies at
+    // tucked into one of the two back corners, a little smaller than life
+    const K = 0.78, side = (h & 2) ? 1 : -1, OX = side * 0.17, OZ = -0.09;
+    const b = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, c = bone, e = edge) =>
+      this.box(x0 * K + OX, y0 * K, z0 * K + OZ, x1 * K + OX, y1 * K, z1 * K + OZ, c, e, r);
+    const flip = -side; // head in the corner, feet toward the middle
     const bx = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, c = bone, e = edge) =>
       flip > 0 ? b(x0, y0, z0, x1, y1, z1, c, e) : b(-x1, y0, z0, -x0, y1, z1, c, e);
     // a dark stain, then the body lying on its side along the back wall

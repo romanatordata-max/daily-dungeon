@@ -1,8 +1,8 @@
+import { relicOf, type GameMode } from "../game/engine";
 import { useState } from "react";
 import { CLASSES } from "../game/content";
 import { isOnboarded, setOnboarded, setTurnMode } from "../game/prefs";
 import { HowToPlay, TurnChoice } from "./Title";
-import { relicFor } from "../game/lore";
 import type { ClassId } from "../game/types";
 import { EmberField } from "./Atmosphere";
 import { ABILITY_ICONS, HI, PixIcon, PixPanel, PixSlot, PixTitle, WEAPON_ICONS, emph, rich, skinPal } from "./pix";
@@ -50,9 +50,9 @@ function whyFor(cls: ClassId, dateKey: string): string {
 const PASSIVE_ICON = ["", "....kkkk", "...kBBBBk", "..kBBkkBBk", "..kBk..kBk", "..kBBkkBBk", "...kBBBBk", "....kBBk", "....kBBk", "...kBBBBk", "....kkkk"];
 
 /** Who you are today, what you can do, and why you're going down. */
-export function Hero({ cls, dateKey, onEnter, onBack, leaving }: { cls: ClassId; dateKey: string; onEnter: () => void; onBack: () => void; leaving: boolean }) {
+export function Hero({ cls, dateKey, mode = "daily", onEnter, onBack, leaving }: { cls: ClassId; dateKey: string; mode?: GameMode; onEnter: () => void; onBack: () => void; leaving: boolean }) {
   const def = CLASSES[cls];
-  const relic = relicFor(dateKey);
+  const relic = relicOf({ dateKey, mode });
   // First run only: How to Play, then the turning choice, then down you go.
   const [card, setCard] = useState<null | "how" | "turns">(null);
   const enter = () => (isOnboarded() ? onEnter() : setCard("how"));
@@ -93,7 +93,7 @@ export function Hero({ cls, dateKey, onEnter, onBack, leaving }: { cls: ClassId;
         {/* who */}
         <div className="dd-rise mt-2 text-center">
           <PixTitle color="#8f9aa6">
-            <span className="text-[9px] tracking-[0.3em]">TODAY YOU ARE THE</span>
+            <span className="text-[9px] tracking-[0.3em]">{mode === "gauntlet" ? "THE GAUNTLET · YOU ARE THE" : "TODAY YOU ARE THE"}</span>
           </PixTitle>
           <div className="mx-auto mt-3 flex justify-center" style={{ filter: `drop-shadow(0 0 22px ${def.accent}66)` }}>
             <PixSlot size={84} ring={def.accent}>
@@ -142,7 +142,7 @@ export function Hero({ cls, dateKey, onEnter, onBack, leaving }: { cls: ClassId;
           <div className="space-y-2 px-1 font-lore text-[14.5px] italic leading-relaxed text-[#c8ced4]">
             <p className="text-bone">{rich(whyFor(cls, dateKey), def.accent)}</p>
             <p className="font-mono text-[11px] not-italic text-[#a9b4be]">
-              Today it guards <b style={{ color: HI.gold, textShadow: "1px 1px 0 #07090c" }}>{relic.name}</b>.
+              {mode === "gauntlet" ? "The Gauntlet guards" : "Today it guards"} <b style={{ color: HI.gold, textShadow: "1px 1px 0 #07090c" }}>{relic.name}</b>.
             </p>
           </div>
         </div>

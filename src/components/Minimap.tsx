@@ -119,7 +119,9 @@ export function Minimap({ s, version, onClose }: { s: GameState; version: number
       c.arc(pad + x * cell + cell / 2, pad + z * cell + cell / 2, cell * r, 0, Math.PI * 2);
       c.fill();
     };
-    for (const ch of s.chests) if (!ch.opened) dot(ch.x, ch.z, "#ffc94d");
+    for (const ch of s.chests) if (!ch.opened && s.tiles[idx(s.w, ch.x, ch.z)] !== TILE.WALL) dot(ch.x, ch.z, "#ffc94d");
+    if (s.shrine && !s.shrine.used) dot(s.shrine.x, s.shrine.z, "#ff4632", 0.36);
+    if (s.lever && !s.lever.pulled) dot(s.lever.x, s.lever.z, "#c8a6ff", 0.26);
     for (const tr of s.traps) if (tr.revealed) dot(tr.x, tr.z, tr.armed ? "#e8382f" : "#4a525c", 0.24);
     if (!s.relicTaken) dot(s.maze.relic.x, s.maze.relic.z, "#ffe9a8", 0.4);
     for (const e of s.enemies) {
@@ -163,6 +165,8 @@ export function Minimap({ s, version, onClose }: { s: GameState; version: number
           {s.surveyPath.length > 0 && s.turn <= s.surveyUntil && <Legend c="#ffb457" label="the way (survey)" />}
           {s.relicTaken && <Legend c="#c9a070" label="moved / about to move" />}
           <Legend c="#ffc94d" label="chest" />
+          {s.shrine && !s.shrine.used && s.seen[idx(s.w, s.shrine.x, s.shrine.z)] === 1 && <Legend c="#ff4632" label="shrine" />}
+          {s.lever && !s.lever.pulled && s.seen[idx(s.w, s.lever.x, s.lever.z)] === 1 && <Legend c="#c8a6ff" label="lever" />}
           <Legend c="#e8382f" label="hazard" />
           <Legend c="#ff6a3d" label="collapse" />
           <Legend c="#1b2129" label="wall — blank means unwalked" />

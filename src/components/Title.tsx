@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CLASSES } from "../game/content";
 import { relicFor } from "../game/lore";
 import { prettyDate, todayKey } from "../game/rng";
@@ -8,8 +8,9 @@ import { Logo } from "./Logo";
 import { RelicArt } from "./RelicArt";
 import { getTurnMode, setTurnMode, type TurnMode } from "../game/prefs";
 import { HI, PixPanel, PixTitle, rich } from "./pix";
-import { dayResult, streaks } from "../game/history";
-import { IconMute, IconSound, IconTrophy } from "./Icons";
+import { dayResult, runKey, streaks } from "../game/history";
+import { IconLock, IconMute, IconSound, IconTrophy } from "./Icons";
+import { countdown, gauntletClosesIn, gauntletOpensIn, isSunday, modFor } from "../game/weekly";
 
 const DEBUG = typeof window !== "undefined" && new URLSearchParams(window.location.search).has("debug");
 
@@ -18,6 +19,7 @@ export function Title({
   dateKey,
   cls,
   onDescend,
+  onGauntlet,
   onTrophies,
   onDateChange,
   trophyCount,
@@ -28,6 +30,7 @@ export function Title({
   dateKey: string;
   cls: ClassId;
   onDescend: () => void;
+  onGauntlet: () => void;
   onTrophies: () => void;
   onDateChange: (k: string) => void;
   trophyCount: number;
@@ -36,6 +39,14 @@ export function Title({
   onToggleSound: () => void;
 }) {
   const [card, setCard] = useState<null | "how" | "settings">(null);
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const t = window.setInterval(() => setNow(new Date()), 30000);
+    return () => window.clearInterval(t);
+  }, []);
+  const mod = modFor(dateKey);
+  const gOpen = isSunday(dateKey);
+  const gDone = gOpen ? dayResult(runKey(dateKey, "gauntlet")) : null;
   const def = CLASSES[cls];
   const relic = relicFor(dateKey);
   const short = typeof window !== "undefined" && window.innerHeight < 720;
@@ -52,7 +63,7 @@ export function Title({
       <div className={`relative mx-auto flex w-full max-w-sm flex-1 flex-col px-6 ${short ? "pb-3 pt-5" : "pb-8 pt-14"}`}>
         {/* logo */}
         <div className="dd-rise text-center">
-          <Logo className={`mx-auto max-w-full ${short ? "w-[240px]" : "w-[300px]"}`} />
+          <Logo className={`mx-auto max-w-full ${short ? "w-[200px]" : "w-[250px]"}`} />
           <p className={`font-mono text-[12.5px] leading-relaxed text-[#a9b4be] ${short ? "mt-2" : "mt-5"}`}>
             {rich("One _lantern_. One ^relic^.")}
             <br />
@@ -61,7 +72,7 @@ export function Title({
         </div>
 
         {/* today */}
-        <div className={`dd-rise text-center ${short ? "mt-4" : "mt-8"}`} style={{ animationDelay: "90ms" }}>
+        <div className={`dd-rise text-center ${short ? "mt-3" : "mt-6"}`} style={{ animationDelay: "90ms" }}>
           <PixTitle color="#8f9aa6">
             <span className="text-[8px] tracking-[0.3em]">{prettyDate(dateKey).toUpperCase()}</span>
           </PixTitle>
@@ -92,9 +103,19 @@ export function Title({
           )}
         </div>
 
+        {/* this week's modifier */}
+        <div className={`dd-rise mx-auto max-w-[19rem] text-center ${short ? "mt-2" : "mt-3"}`} style={{ animationDelay: "110ms" }}>
+          <span className="inline-block border-2 border-[#07090c] bg-[#14171b] px-2 py-0.5" style={{ boxShadow: `inset 0 0 0 1px ${mod.accent}55` }}>
+            <PixTitle color={mod.accent}>
+              <span className="text-[8px] tracking-[0.25em]">THIS WEEK · {mod.name.toUpperCase()}</span>
+            </PixTitle>
+          </span>
+          <p className="mt-1 font-mono text-[10px] leading-snug text-[#8f9aa6]">{rich(mod.blurb)}</p>
+        </div>
+
         {/* today's relic, filling the gap above the menu */}
-        <div className={`dd-rise flex flex-1 items-center justify-center py-1 ${short ? "min-h-[5.5rem]" : "min-h-[7.5rem]"}`} style={{ animationDelay: "140ms" }}>
-          <RelicArt relic={relic} size={short ? 80 : 132} />
+        <div className={`dd-rise flex flex-1 items-center justify-center py-1 ${short ? "min-h-[4.5rem]" : "min-h-[6.5rem]"}`} style={{ animationDelay: "140ms" }}>
+          <RelicArt relic={relic} size={short ? 72 : 104} />
         </div>
 
         {/* menu */}
@@ -103,6 +124,19 @@ export function Title({
             <span className="pointer-events-none absolute inset-y-0 -left-1/3 w-1/3 dd-sweep" style={{ background: "linear-gradient(90deg, transparent, rgba(255,180,87,0.18), transparent)" }} />
             <span className="relative font-pixel text-[22px] tracking-[0.2em] text-[#ffb457]" style={{ textShadow: "2px 2px 0 #07090c" }}>
               DESCEND
+            </span>
+          </button>
+          <button
+            onClick={gOpen ? onGauntlet : undefined}
+            disabled={!gOpen}
+            className="dd-pixbtn flex items-center justify-center gap-2 px-3 py-2.5 font-pixel text-[10px] tracking-widest disabled:cursor-not-allowed"
+            style={gOpen ? { borderColor: "#c8a6ff", color: "#e2d2ff", boxShadow: "0 0 14px rgba(200,166,255,0.35)" } : { color: "#6b7683" }}
+            title={gOpen ? "The Gauntlet is open today" : "The Gauntlet opens on Sunday"}
+          >
+            {gOpen ? <span style={{ color: "#c8a6ff" }}>⚔</span> : <IconLock className="h-3.5 w-3.5" />}
+            THE GAUNTLET
+            <span className="ml-1 border-2 border-[#07090c] bg-[#0b0d10] px-1.5 py-0.5 text-[8px]" style={{ color: gOpen ? "#c8a6ff" : "#6b7683" }}>
+              {gOpen ? (gDone ? (gDone.won ? "SURVIVED" : "FELL") + " · PRACTICE" : `CLOSES IN ${countdown(gauntletClosesIn(now)).toUpperCase()}`) : `OPENS IN ${countdown(gauntletOpensIn(now, dateKey)).toUpperCase()}`}
             </span>
           </button>
           <MenuBtn onClick={onTrophies}>

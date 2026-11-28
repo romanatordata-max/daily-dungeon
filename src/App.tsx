@@ -4,7 +4,7 @@ import { GameView } from "./components/GameView";
 import { Hero } from "./components/Hero";
 import { Title } from "./components/Title";
 import { TrophyCase } from "./components/TrophyCase";
-import { classForDate, type GameState } from "./game/engine";
+import { classFor, type GameMode, type GameState } from "./game/engine";
 import { todayKey } from "./game/rng";
 import { hasTrophy, loadTrophies, saveTrophy, type Trophy } from "./game/trophies";
 
@@ -31,6 +31,7 @@ export default function App() {
   const [screen, setScreen] = useState<Screen>("title");
   const [dateKey, setDateKey] = useState<string>(initialDate);
   const [runId, setRunId] = useState(0);
+  const [mode, setMode] = useState<GameMode>("daily");
   const [trophies, setTrophies] = useState<Trophy[]>([]);
   const [soundOn, setSoundOn] = useState(true);
   const [dark, setDark] = useState(false);
@@ -54,7 +55,7 @@ export default function App() {
     };
   }, []);
 
-  const cls = useMemo(() => classForDate(dateKey), [dateKey]);
+  const cls = useMemo(() => classFor(dateKey, mode), [dateKey, mode]);
   const wonToday = useMemo(() => trophies.some((t) => t.date === dateKey) || hasTrophy(dateKey), [trophies, dateKey]);
 
   const start = useCallback(() => {
@@ -101,6 +102,13 @@ export default function App() {
             onDescend={() => {
               sfx.init();
               sfx.play("ui");
+              setMode("daily");
+              setScreen("hero");
+            }}
+            onGauntlet={() => {
+              sfx.init();
+              sfx.play("ui");
+              setMode("gauntlet");
               setScreen("hero");
             }}
             onTrophies={() => setScreen("trophies")}
@@ -118,14 +126,15 @@ export default function App() {
 
       {screen === "hero" && (
         <div className="h-full overflow-y-auto dd-scroll">
-          <Hero cls={cls} dateKey={dateKey} onEnter={start} onBack={() => setScreen("title")} leaving={dark} />
+          <Hero cls={cls} dateKey={dateKey} mode={mode} onEnter={start} onBack={() => setScreen("title")} leaving={dark} />
         </div>
       )}
 
       {screen === "play" && (
         <GameView
-          key={`${dateKey}-${runId}`}
+          key={`${mode}-${dateKey}-${runId}`}
           dateKey={dateKey}
+          mode={mode}
           cls={cls}
           runId={runId}
           onTitle={() => setScreen("title")}

@@ -136,6 +136,8 @@ export type MawMoment =
   | "close" // the collapse is a few tiles behind
   | "hurt" // the player is badly hurt
   | "trapChest" // a mimic chest bites
+  | "shrine" // a bargain is struck at a shrine
+  | "lever" // the lever is pulled and a vault opens
   | "shift" // the walls move on the way back
   | "keeper" // the Keeper rises by the exit
   | "win"
@@ -235,6 +237,22 @@ const MAW: Record<MawMoment, readonly string[]> = {
     "Limping already?",
     "Fewer of you every minute.",
     "Lie down. The stone is soft today.",
+  ],
+  shrine: [
+    "Done. No refunds.",
+    "A fair trade. For me.",
+    "I'll keep the difference.",
+    "You'll feel the price later. That's the fun part.",
+    "Signed in you. Witnessed by me.",
+    "Everyone haggles. Nobody wins.",
+  ],
+  lever: [
+    "Oh, you found that.",
+    "Somebody hid that from me. Clever somebody.",
+    "Go on, then. It's a long walk.",
+    "That door was sleeping.",
+    "Pulling things in the dark. Bold.",
+    "Something opened. Was it for you?",
   ],
   trapChest: [
     "Did you think I wouldn't notice?",

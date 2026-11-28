@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { play, type Bot } from "../game/bots";
+import type { GameMode } from "../game/engine";
 import { HI, PixPanel, PixTitle, rich } from "./pix";
 
 /** One bot run, shrunk to what the chart needs. */
@@ -9,11 +10,11 @@ interface Run {
 }
 
 const N = 120;
-const KEY = (date: string) => `dd.crowd.v7.${date}`;
+const KEY = (date: string, mode: GameMode) => `dd.crowd.v8.${mode === "gauntlet" ? "G:" : ""}${date}`;
 
-function loadCached(date: string): Run[] | null {
+function loadCached(date: string, mode: GameMode): Run[] | null {
   try {
-    const raw = localStorage.getItem(KEY(date));
+    const raw = localStorage.getItem(KEY(date, mode));
     return raw ? (JSON.parse(raw) as Run[]) : null;
   } catch {
     return null;
@@ -21,8 +22,8 @@ function loadCached(date: string): Run[] | null {
 }
 
 /** Run a crowd of bot delvers on today's maze, a few per frame, so the screen stays smooth. */
-function useCrowd(date: string): Run[] | null {
-  const [runs, setRuns] = useState<Run[] | null>(() => loadCached(date));
+function useCrowd(date: string, mode: GameMode): Run[] | null {
+  const [runs, setRuns] = useState<Run[] | null>(() => loadCached(date, mode));
   useEffect(() => {
     if (runs) return;
     let k = 0;
@@ -32,13 +33,13 @@ function useCrowd(date: string): Run[] | null {
     const step = () => {
       if (!alive) return;
       for (let b = 0; b < 4 && k < N; b++, k++) {
-        const r = play(date, bots[k % 3], k + 1);
+        const r = play(date, bots[k % 3], k + 1, mode);
         out.push({ won: r.won, turns: r.turns });
       }
       if (k < N) window.setTimeout(step, 0);
       else {
         try {
-          localStorage.setItem(KEY(date), JSON.stringify(out));
+          localStorage.setItem(KEY(date, mode), JSON.stringify(out));
         } catch {
           /* fine */
         }
@@ -50,13 +51,13 @@ function useCrowd(date: string): Run[] | null {
       alive = false;
       window.clearTimeout(t);
     };
-  }, [date, runs]);
+  }, [date, mode, runs]);
   return runs;
 }
 
 /** Histogram of how today's crowd did, with you marked on it. */
-export function Compare({ date, won, turns, tone }: { date: string; won: boolean; turns: number; tone: string }) {
-  const runs = useCrowd(date);
+export function Compare({ date, mode = "daily", won, turns, tone }: { date: string; mode?: GameMode; won: boolean; turns: number; tone: string }) {
+  const runs = useCrowd(date, mode);
 
   if (!runs) {
     return (

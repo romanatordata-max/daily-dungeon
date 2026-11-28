@@ -30,6 +30,19 @@ export function recordRun(r: DayResult): boolean {
   return true;
 }
 
+/** Where a run is filed: the date for a daily, "G:" + the Sunday for a Gauntlet. */
+export function runKey(date: string, mode: "daily" | "gauntlet" = "daily"): string {
+  return mode === "gauntlet" ? `G:${date}` : date;
+}
+
+/** Gauntlets you have escaped, newest first. */
+export function gauntletWins(): DayResult[] {
+  return Object.entries(load())
+    .filter(([k, r]) => k.startsWith("G:") && r.won)
+    .map(([k, r]) => ({ ...r, date: k.slice(2) }))
+    .sort((a, b) => (a.date < b.date ? 1 : -1));
+}
+
 export function dayResult(date: string): DayResult | null {
   return load()[date] ?? null;
 }
@@ -39,7 +52,7 @@ const fromIndex = (i: number) => new Date(i * 86400000).toISOString().slice(0, 1
 
 /** Days in a row escaped, counting back from `date` (or from yesterday if today isn't played yet). */
 export function streaks(date: string): { current: number; best: number; played: number; wins: number } {
-  const all = load();
+  const all = Object.fromEntries(Object.entries(load()).filter(([k]) => !k.startsWith("G:"))); // dailies only
   const keys = Object.keys(all);
   let i = dayIndex(date);
   if (!all[date]) i -= 1;

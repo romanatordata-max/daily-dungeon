@@ -1,13 +1,13 @@
 import { CLASSES } from "../game/content";
-import type { GameState } from "../game/engine";
-import { relicFor } from "../game/lore";
+import { relicOf, type GameState } from "../game/engine";
+
 import { prettyDate } from "../game/rng";
 import { EmberField } from "./Atmosphere";
 import { HI, PixIcon, PixPanel, PixSlot, PixTitle, WEAPON_ICONS, rich, skinPal } from "./pix";
 import { RelicArt, RelicSprite } from "./RelicArt";
 import { Compare } from "./Compare";
 import { shareText } from "../game/share";
-import { dayResult, streaks } from "../game/history";
+import { dayResult, runKey, streaks } from "../game/history";
 import { PROF_LEVELS, PROF_MAX, SKINS, levelProgress, type ProfAward } from "../game/proficiency";
 import { useEffect, useState } from "react";
 
@@ -28,7 +28,7 @@ export function EndScreen({
 }) {
   const won = s.status === "won";
   const def = CLASSES[s.cls];
-  const relic = relicFor(s.dateKey);
+  const relic = relicOf(s);
   const tone = won ? HI.gold : "#e8382f";
   const maw = [...s.log].reverse().find((l) => l.tone === "maw");
 
@@ -56,7 +56,7 @@ export function EndScreen({
         {/* headline */}
         <div className="text-center">
           <PixTitle color="#8f9aa6">
-            <span className="text-[8px] tracking-[0.3em]">{prettyDate(s.dateKey).toUpperCase()}</span>
+            <span className="text-[8px] tracking-[0.3em]">{s.mode === "gauntlet" ? "THE GAUNTLET · " : ""}{prettyDate(s.dateKey).toUpperCase()}</span>
           </PixTitle>
           {practice && (
             <div className="mx-auto mt-2 inline-block border-2 border-[#07090c] bg-[#2a2116] px-2.5 py-1" style={{ boxShadow: "inset 0 2px 0 #c9922e" }}>
@@ -132,9 +132,9 @@ export function EndScreen({
           </div>
         </PixPanel>
 
-        <StreakLine date={s.dateKey} />
+        {s.mode === "daily" && <StreakLine date={s.dateKey} />}
 
-        <Compare date={s.dateKey} won={won} turns={s.turn} tone={tone} />
+        <Compare date={s.dateKey} mode={s.mode} won={won} turns={s.turn} tone={tone} />
 
         {prof && <ProfPanel prof={prof} />}
 
@@ -258,7 +258,7 @@ function ShareButton({ s, practice }: { s: GameState; practice: boolean }) {
   const [done, setDone] = useState<null | "shared" | "copied" | "failed">(null);
   const share = async () => {
     // a practice run shares the day's real (first) result, not this one
-    const first = practice ? dayResult(s.dateKey) : null;
+    const first = practice ? dayResult(runKey(s.dateKey, s.mode)) : null;
     const text = shareText(s, 0, first ?? undefined);
     try {
       if (navigator.share) {

@@ -3,6 +3,7 @@ import { TUNING } from "./tuning";
 import { CLASSES, DIRS, ENEMIES, ITEMS, ITEM_LIST } from "./content";
 import { bfs, generateMaze, idx, type MazeResult } from "./maze";
 import { RNG, dayNumber } from "./rng";
+import { BARGAINS, BARGAIN_IDS, MODS, gauntletRelicKey, modFor, weekIndex, type BargainId, type ModId } from "./weekly";
 import {
   TILE,
   type Awareness,
@@ -84,6 +85,63 @@ export interface GameState {
   explored: number;
   /** Old Maw: how often each moment has been voiced, and the latest big line for the screen. */
   maw: { said: Partial<Record<MawMoment, number>>; lastTaunt: number; caption: { id: number; text: string } | null };
+  /** The daily run, or the Sunday Gauntlet. */
+  mode: GameMode;
+  /** This week's modifier. */
+  mod: ModId;
+  /** A shrine to Old Maw: two bargains, each a gift with a price. One use. */
+  shrine: { x: number; z: number; offers: BargainId[]; used: boolean } | null;
+  openShrine: boolean;
+  /** A lever on a wall (stand on x,z and push toward dir), and the sealed dead end it opens far away. */
+  lever: { x: number; z: number; dir: number; pulled: boolean } | null;
+  vault: { x: number; z: number } | null;
+}
+
+export type GameMode = "daily" | "gauntlet";
+
+/** The relic this run is after (the Gauntlet has its own). */
+export function relicOf(s: { dateKey: string; mode?: GameMode }): ReturnType<typeof relicFor> {
+  return relicFor(s.mode === "gauntlet" ? gauntletRelicKey(s.dateKey) : s.dateKey);
+}
+
+/** The Gauntlet: a bigger maze, more of everything, and a guardian that hits harder. */
+const GAUNTLET: Partial<typeof TUNING> = {
+  mazeSize: 23,
+  rooms: 4,
+  loops: 14,
+  routeMin: 32,
+  routeMax: 46,
+  traps: 7,
+  chests: 4,
+  routeEncounters: 7,
+  guardianHp: 40,
+  guardianDmg: 5,
+  spawnPlan: [
+    { kind: "rat", min: 4, count: 3 },
+    { kind: "bat", min: 6, count: 2 },
+    { kind: "goblin", min: 8, count: 3 },
+    { kind: "skeleton", min: 11, count: 2 },
+  ],
+};
+
+function withTuning<T>(patch: Partial<typeof TUNING>, fn: () => T): T {
+  const saved: Record<string, unknown> = {};
+  const t = TUNING as unknown as Record<string, unknown>;
+  for (const k of Object.keys(patch)) {
+    saved[k] = t[k];
+    t[k] = (patch as Record<string, unknown>)[k];
+  }
+  try {
+    return fn();
+  } finally {
+    for (const k of Object.keys(saved)) t[k] = saved[k];
+  }
+}
+
+export function classFor(dateKey: string, mode: GameMode = "daily"): ClassId {
+  if (mode === "daily") return classForDate(dateKey);
+  const order: ClassId[] = ["explorer", "wizard", "rogue", "warrior"];
+  return order[((weekIndex(dateKey) % 4) + 4) % 4];
 }
 
 let uid = 1;
@@ -128,9 +186,15 @@ export function hasLOS(s: GameState, x0: number, z0: number, x1: number, z1: num
 
 const STARTING_KIT: Record<ClassId, ItemId> = { warrior: "ward", rogue: "smoke", wizard: "ember", explorer: "ashward" };
 
-export function createGame(dateKey: string, cls?: ClassId): GameState {
-  const maze = generateMaze(dateKey);
-  const rng = new RNG(`run::${dateKey}`);
+export function createGame(dateKey: string, cls?: ClassId, mode: GameMode = "daily"): GameState {
+  if (mode === "gauntlet") return withTuning(GAUNTLET, () => buildGame(dateKey, cls ?? classFor(dateKey, mode), mode));
+  return buildGame(dateKey, cls, mode);
+}
+
+function buildGame(dateKey: string, cls: ClassId | undefined, mode: GameMode): GameState {
+  const seedKey = mode === "gauntlet" ? `gauntlet::${dateKey}` : dateKey;
+  const maze = generateMaze(seedKey);
+  const rng = new RNG(`run::${seedKey}`);
   const classId = cls ?? classForDate(dateKey);
   const def = CLASSES[classId];
   const w = maze.w;
@@ -196,6 +260,12 @@ export function createGame(dateKey: string, cls?: ClassId): GameState {
     waves: 0,
     explored: 0,
     maw: { said: {}, lastTaunt: 0, caption: null },
+    mode,
+    mod: modFor(dateKey).id,
+    shrine: null,
+    openShrine: false,
+    lever: null,
+    vault: null,
   };
 
   // ---------- populate (rules: design doc, "Dungeon & maze") ----------
@@ -309,13 +379,79 @@ export function createGame(dateKey: string, cls?: ClassId): GameState {
     addChest(i, true);
   }
 
+  // ---------- the week's modifier, the shrine, the lever and its vault ----------
+  // A separate random stream, so these never shift where the monsters, traps and chests above land.
+  const xr = new RNG(`extras::${seedKey}`);
+  const mod = s.mod;
+  if (mod === "lightless") s.player.lantern = 2;
+  if (mod === "glass") {
+    s.player.dmg += 2;
+    s.player.maxHp = s.player.hp = Math.max(8, s.player.maxHp - 4);
+  }
+  if (mod === "brittle") s.collapseRate = TUNING.collapseRate * 0.75;
+  if (mod === "restless")
+    for (let k = 0; k < 2; k++) {
+      const i = xr.shuffle(usable.filter((n) => free(n) && fr[n] >= 1 && de[n] >= 11))[0];
+      if (i === undefined) break;
+      occupied.add(i);
+      s.enemies.push(makeEnemy("skeleton", i % w, (i / w) | 0, 0, "descent"));
+    }
+  if (mod === "hungry")
+    for (let k = 0; k < 3; k++) {
+      const i = xr.shuffle(usable.filter((n) => free(n) && fr[n] >= 1))[0];
+      if (i === undefined) break;
+      occupied.add(i);
+      s.traps.push({ id: nid(), kind: k === 1 ? "pit" : "spikes", x: i % w, z: (i / w) | 0, dir: 0, armed: true, revealed: false });
+    }
+  if (mod === "generous")
+    for (let k = 0; k < 2; k++) {
+      const i = xr.shuffle(usable.filter((n) => free(n) && fr[n] >= TUNING.chestDetourMin && fr[n] <= TUNING.chestDetourMax))[0];
+      if (i === undefined) break;
+      addChest(i, true);
+    }
+
+  const taken = (i: number) => occupied.has(i) || s.traps.some((t) => idx(w, t.x, t.z) === i) || s.chests.some((c) => idx(w, c.x, c.z) === i) || s.enemies.some((e) => idx(w, e.x, e.z) === i);
+  const exitsOf = (i: number) => DIRS.filter((d) => tiles[i + d.x + d.z * w] !== TILE.WALL).length;
+  const wallDirs = (i: number) => [0, 1, 2, 3].filter((d) => tiles[i + DIRS[d].x + DIRS[d].z * w] === TILE.WALL);
+  const spawnI = idx(w, spawnX, spawnZ);
+
+  // the vault: a dead end off the beaten path, sealed with stone and a chest behind it
+  const vaults = xr.shuffle(usable.filter((i) => tiles[i] === TILE.FLOOR && exitsOf(i) === 1 && fr[i] >= 2 && !taken(i) && i !== spawnI));
+  for (const v of vaults) {
+    const dist = walkDist(s, v);
+    // the lever: on a wall near the main route, a long walk from the vault, never within sight of it
+    const levers = xr.shuffle(
+      usable.filter((i) => tiles[i] === TILE.FLOOR && fr[i] <= 2 && dist[i] >= 14 && !taken(i) && i !== spawnI && wallDirs(i).length > 0 && !hasLOS(s, i % w, (i / w) | 0, v % w, (v / w) | 0))
+    );
+    if (!levers.length) continue;
+    const L = levers[0];
+    s.lever = { x: L % w, z: (L / w) | 0, dir: xr.pick(wallDirs(L)), pulled: false };
+    s.vault = { x: v % w, z: (v / w) | 0 };
+    occupied.add(v);
+    occupied.add(L);
+    s.chests.push({ id: nid(), x: v % w, z: (v / w) | 0, opened: false, choices: rollChestChoices(xr), trap: null, trapKnown: false });
+    tiles[v] = TILE.WALL;
+    break;
+  }
+
+  // the shrine: set against a wall a little way off the route
+  {
+    const spots = xr.shuffle(usable.filter((i) => tiles[i] === TILE.FLOOR && fr[i] >= 1 && fr[i] <= 6 && de[i] >= TUNING.graceZone + 2 && !taken(i) && !occupied.has(i) && i !== spawnI && wallDirs(i).length >= 2));
+    const i = spots[0];
+    if (i !== undefined) {
+      occupied.add(i);
+      s.shrine = { x: i % w, z: (i / w) | 0, offers: xr.sample(BARGAIN_IDS.slice(), 2), used: false };
+    }
+  }
+
   // starting kit
   // every hero starts with a heal and one tool of their trade; the third slot is for what you find
   s.items[0] = { uid: nid(), id: "salve" };
   s.items[1] = { uid: nid(), id: STARTING_KIT[classId] };
 
-  pushLog(s, `You drop off the ladder into the dark.`, "plain");
-  pushLog(s, `It waits below: ${relicFor(s.dateKey).name}.`, "gold");
+  pushLog(s, mode === "gauntlet" ? `The Gauntlet. Deeper, meaner, and only today.` : `You drop off the ladder into the dark.`, "plain");
+  pushLog(s, `This week: ${MODS[mod].name}.`, "arcane");
+  pushLog(s, `It waits below: ${relicOf(s).name}.`, "gold");
   pushLog(s, `Find it. Then run.`, "gold");
   reveal(s);
   return s;
@@ -432,7 +568,7 @@ export function tileAt(s: GameState, x: number, z: number): number {
 // ------------------------------------------------------------------ actions
 
 export function turnPlayer(s: GameState, delta: number) {
-  if (s.status !== "playing" || s.openChest) return false;
+  if (s.status !== "playing" || s.openChest || s.openShrine) return false;
   s.player.dir = (s.player.dir + delta + 4) % 4;
   reveal(s);
   return true;
@@ -441,7 +577,7 @@ export function turnPlayer(s: GameState, delta: number) {
 export type MoveKind = "forward" | "back" | "left" | "right";
 
 export function movePlayer(s: GameState, kind: MoveKind): boolean {
-  if (s.status !== "playing" || s.openChest) return false;
+  if (s.status !== "playing" || s.openChest || s.openShrine) return false;
   const f = DIRS[s.player.dir];
   const r = DIRS[(s.player.dir + 1) % 4];
   let dx = 0;
@@ -470,6 +606,12 @@ export function movePlayer(s: GameState, kind: MoveKind): boolean {
     return true;
   }
   if (t === TILE.WALL) {
+    const lv = s.lever;
+    if (lv && !lv.pulled && s.player.x === lv.x && s.player.z === lv.z && nx === lv.x + DIRS[lv.dir].x && nz === lv.z + DIRS[lv.dir].z) {
+      pullLever(s);
+      endTurn(s);
+      return true;
+    }
     pushLog(s, `Cold stone. No way through.`, "plain");
     return false;
   }
@@ -514,6 +656,15 @@ export function movePlayer(s: GameState, kind: MoveKind): boolean {
   const trap = trapAt(s, nx, nz);
   if (trap && trap.armed) springTrap(s, trap);
 
+  if (s.lever && !s.lever.pulled && nx === s.lever.x && nz === s.lever.z) {
+    const side = (s.lever.dir - s.player.dir + 4) % 4;
+    pushLog(s, `A lever juts from the wall ${["ahead", "to your right", "behind you", "to your left"][side]}. Walk into it to pull.`, "arcane");
+  }
+  if (s.shrine && !s.shrine.used && nx === s.shrine.x && nz === s.shrine.z) {
+    s.openShrine = true;
+    pushLog(s, `A shrine to Old Maw. It wants something.`, "arcane");
+  }
+
   const chest = chestAt(s, nx, nz);
   if (chest && !chest.opened) {
     s.openChest = chest;
@@ -545,7 +696,7 @@ function springTrap(s: GameState, trap: Trap) {
 }
 
 export function attack(s: GameState): boolean {
-  if (s.status !== "playing" || s.openChest) return false;
+  if (s.status !== "playing" || s.openChest || s.openShrine) return false;
   const f = DIRS[s.player.dir];
   for (let step = 1; step <= s.player.reach; step++) {
     const x = s.player.x + f.x * step;
@@ -783,7 +934,8 @@ function endTurn(s: GameState) {
   if (s.relicTaken) {
     if (s.collapseNext >= 0 && s.turn >= s.collapseNext) {
       advanceCollapse(s);
-      s.collapseNext = s.turn + s.collapseRate;
+      // a fractional rate (Brittle Stone: 1.5) alternates between the two whole numbers around it
+      s.collapseNext = s.turn + (Number.isInteger(s.collapseRate) ? s.collapseRate : s.collapseFrontier % 2 ? Math.ceil(s.collapseRate) : Math.floor(s.collapseRate));
     }
     if (s.status !== "playing") return;
     if (s.turn % TUNING.waveEvery === 0 && s.enemies.filter((e) => e.alive).length < TUNING.waveCap) spawnAscentWave(s, 1);
@@ -1366,7 +1518,7 @@ function wander(s: GameState, e: Enemy, occupied: Set<number>) {
 // ------------------------------------------------------------------ abilities
 
 export function useAbility(s: GameState): boolean {
-  if (s.status !== "playing" || s.openChest) return false;
+  if (s.status !== "playing" || s.openChest || s.openShrine) return false;
   if (s.abilityCd > 0) {
     pushLog(s, `Not yet. ${s.abilityCd} more turn${s.abilityCd === 1 ? "" : "s"}.`, "plain");
     return false;
@@ -1505,7 +1657,7 @@ function pathTo(s: GameState, from: number, to: number): number[] {
 }
 
 export function bridge(s: GameState): boolean {
-  if (s.cls !== "wizard" || s.bridgeUsed || s.status !== "playing" || s.openChest) return false;
+  if (s.cls !== "wizard" || s.bridgeUsed || s.status !== "playing" || s.openChest || s.openShrine) return false;
   const f = DIRS[s.player.dir];
   const x = s.player.x + f.x;
   const z = s.player.z + f.z;
@@ -1522,7 +1674,7 @@ export function bridge(s: GameState): boolean {
 }
 
 export function waitTurn(s: GameState): boolean {
-  if (s.status !== "playing" || s.openChest) return false;
+  if (s.status !== "playing" || s.openChest || s.openShrine) return false;
   pushLog(s, `You hold still and listen.`, "plain");
   endTurn(s);
   return true;
@@ -1610,6 +1762,60 @@ function applyUpgrade(s: GameState, id: ItemId) {
   }
 }
 
+function pullLever(s: GameState) {
+  const lv = s.lever!;
+  lv.pulled = true;
+  if (s.vault) s.tiles[idx(s.w, s.vault.x, s.vault.z)] = TILE.FLOOR;
+  s.fx.shake = Math.max(s.fx.shake, 0.5);
+  sound(s, "block");
+  pushLog(s, `The lever drops. Somewhere far off, stone grinds open.`, "gold");
+  maw(s, "lever");
+}
+
+export function closeShrine(s: GameState) {
+  if (s.openShrine) pushLog(s, `You leave the shrine be.`, "plain");
+  s.openShrine = false;
+}
+
+/** Accept one of the shrine's bargains: the gift and its price, both at once. */
+export function takeBargain(s: GameState, id: BargainId): boolean {
+  if (!s.shrine || s.shrine.used || !s.openShrine) return false;
+  const p = s.player;
+  const loseMax = (n: number) => {
+    p.maxHp = Math.max(4, p.maxHp - n);
+    p.hp = Math.min(p.hp, p.maxHp);
+  };
+  if (id === "blood") {
+    p.dmg += 3;
+    loseMax(6);
+  } else if (id === "sight") {
+    for (const i of s.maze.floors) s.seen[i] = 1;
+    p.lantern = Math.max(1, p.lantern - 1);
+  } else if (id === "stone") {
+    p.maxHp += 8;
+    p.hp = Math.min(p.maxHp, p.hp + 8);
+    p.dmg = Math.max(1, p.dmg - 2);
+  } else if (id === "pockets") {
+    s.items.push(null);
+    loseMax(4);
+  } else if (id === "ember") {
+    if (s.charges >= 0) s.charges++;
+    s.abilityCd = 0;
+    p.lantern = Math.max(1, p.lantern - 1);
+  } else if (id === "feast") {
+    loseMax(5);
+    p.hp = p.maxHp;
+  }
+  s.shrine.used = true;
+  s.openShrine = false;
+  s.fx.pickup = 1;
+  sound(s, "maw");
+  pushLog(s, `${BARGAINS[id].name}: ${BARGAINS[id].gain.toLowerCase()}. It takes its price.`, "arcane");
+  maw(s, "shrine");
+  endTurn(s);
+  return true;
+}
+
 export function closeChest(s: GameState) {
   if (s.openChest) pushLog(s, `You leave the lid down.`, "plain");
   s.openChest = null;
@@ -1660,7 +1866,7 @@ export function useItem(s: GameState, slot: number): boolean {
         break;
       }
       s.collapseFrontier = Math.max(-1, s.collapseFrontier - 2);
-      s.collapseNext += s.collapseRate * 2;
+      s.collapseNext += Math.round(s.collapseRate * 2);
       applyRubble(s);
       s.fx.collapsePulse = 0.8;
       pushLog(s, `Chalk sigil burns. The collapse recoils two rings.`, "arcane");

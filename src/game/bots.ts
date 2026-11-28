@@ -3,7 +3,7 @@
 // Bots play real engine rules. "careful" explores until it sees the relic (no map
 // knowledge), fights what blocks it, heals when low, then walks home over seen tiles.
 // "greedy" also detours to every chest it has seen before taking the relic.
-import { createGame, movePlayer, turnPlayer, attack, takeFromChest, closeChest, useItem, enemyAt, waitTurn, useAbility, hasLOS, trapAt, type GameState } from "./engine";
+import { createGame, closeShrine, takeBargain, movePlayer, turnPlayer, attack, takeFromChest, closeChest, useItem, enemyAt, waitTurn, useAbility, hasLOS, trapAt, type GameState, type GameMode } from "./engine";
 import { DIRS } from "./content";
 import { TILE } from "./types";
 
@@ -159,7 +159,7 @@ export interface Result {
 
 export let TRACE: ((s: GameState, note: string) => void) | null = null;
 export function setTrace(f: typeof TRACE) { TRACE = f; }
-export function play(date: string, bot: Bot, seed?: number): Result {
+export function play(date: string, bot: Bot, seed?: number, mode: GameMode = "daily"): Result {
   if (seed === undefined) {
     ORDER = [0, 1, 2, 3];
     HEAL_AT = 0.4;
@@ -174,7 +174,7 @@ export function play(date: string, bot: Bot, seed?: number): Result {
     }
     HEAL_AT = 0.3 + r() * 0.25;
   }
-  const s = createGame(date);
+  const s = createGame(date, undefined, mode);
   const relicI = idx(s, s.maze.relic.x, s.maze.relic.z);
   const entI = s.tiles.findIndex((t) => t === TILE.ENTRANCE);
   let descentTurns = 0;
@@ -187,6 +187,12 @@ export function play(date: string, bot: Bot, seed?: number): Result {
     if (!levelAtGuardian && s.enemies.some((e) => e.kind === "guardian" && e.awake)) levelAtGuardian = s.player.level;
     if (s.openChest) {
       pickChest(s, bot);
+      continue;
+    }
+    if (s.openShrine) {
+      // greedy bots take the first bargain; the rest walk away
+      if (bot === "greedy" && s.shrine) takeBargain(s, s.shrine.offers[0]);
+      else closeShrine(s);
       continue;
     }
     if (heal(s)) continue;
@@ -281,9 +287,9 @@ export function play(date: string, bot: Bot, seed?: number): Result {
 
 
 /** A crowd of bot delvers on one day's maze, for the results screen. */
-export function crowd(date: string, n = 120): Result[] {
+export function crowd(date: string, n = 120, mode: GameMode = "daily"): Result[] {
   const bots: Bot[] = ["careful", "greedy", "sneak"];
   const out: Result[] = [];
-  for (let k = 0; k < n; k++) out.push(play(date, bots[k % 3], k + 1));
+  for (let k = 0; k < n; k++) out.push(play(date, bots[k % 3], k + 1, mode));
   return out;
 }

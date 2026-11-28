@@ -176,3 +176,9 @@ export const IconExit = (p: P) => (
     <path d="M17 8.5 21 12l-4 3.5M21 12h-9" />
   </svg>
 );
+export const IconLock = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M6.5 11h11v9h-11z" />
+    <path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3" />
+  </svg>
+);

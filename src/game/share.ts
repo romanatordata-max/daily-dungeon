@@ -1,7 +1,7 @@
 import { CLASSES } from "./content";
-import type { GameState } from "./engine";
+import { relicOf, type GameState } from "./engine";
 import { dayNumber } from "./history";
-import { relicFor } from "./lore";
+
 
 const CLASS_EMOJI: Record<string, string> = { warrior: "🛡️", rogue: "🗡️", wizard: "🔮", explorer: "🧭" };
 
@@ -31,12 +31,18 @@ export function runStrip(s: GameState): string {
 /** The share message. `counted` is the day's first run when this one was only practice. */
 export function shareText(s: GameState, _streak = 0, counted?: { won: boolean; turns: number }): string {
   const def = CLASSES[s.cls];
-  const relic = relicFor(s.dateKey).name;
+  const relic = relicOf(s).name;
   const won = counted ? counted.won : s.status === "won";
   const turns = counted ? counted.turns : s.turn;
   const lines = [
-    won ? `I escaped Old Maw with ${relic}. Can you?` : `I didn't escape Old Maw today. Can you?`,
-    `Day ${dayNumber(s.dateKey)} · ${def.name} · ${turns} turns`,
+    s.mode === "gauntlet"
+      ? won
+        ? `I survived the Old Maw Gauntlet with ${relic}. Can you?`
+        : `The Old Maw Gauntlet beat me this week. Can you?`
+      : won
+        ? `I escaped Old Maw with ${relic}. Can you?`
+        : `I didn't escape Old Maw today. Can you?`,
+    `${s.mode === "gauntlet" ? `Gauntlet · week ${Math.ceil(dayNumber(s.dateKey) / 7)}` : `Day ${dayNumber(s.dateKey)}`} · ${def.name} · ${turns} turns`,
   ];
   try {
     if (/^https?:/.test(window.location.protocol)) lines.push(window.location.origin + window.location.pathname);

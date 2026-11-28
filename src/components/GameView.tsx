@@ -5,6 +5,8 @@ import {
   attack,
   bridge,
   closeChest,
+  closeShrine,
+  takeBargain,
   createGame,
   movePlayer,
   takeFromChest,
@@ -13,6 +15,7 @@ import {
   useItem,
   waitTurn,
   type GameState,
+  type GameMode,
   type MoveKind,
   nextLevelXp,
 } from "../game/engine";
@@ -21,10 +24,11 @@ import { TUNING } from "../game/tuning";
 import { MawText } from "./MawText";
 import { HeldWeapon, WH, WW, W_FIST } from "./HeldWeapon";
 import { awardRun, equippedSkin, type ProfAward } from "../game/proficiency";
-import { dayResult, recordRun } from "../game/history";
+import { dayResult, recordRun, runKey } from "../game/history";
 import { Renderer, floorVariant, type Cam } from "../game/renderer";
 import { TILE, type ClassId } from "../game/types";
 import { ChestModal } from "./ChestModal";
+import { ShrineModal } from "./ShrineModal";
 import { EndScreen } from "./EndScreen";
 import {
   IconArrow,
@@ -77,6 +81,7 @@ export function GameView({
   dateKey,
   cls,
   runId,
+  mode = "daily",
   onTitle,
   onTrophies,
   onVictory,
@@ -86,6 +91,7 @@ export function GameView({
   dateKey: string;
   cls: ClassId;
   runId: number;
+  mode?: GameMode;
   onTitle: () => void;
   onTrophies: () => void;
   onVictory: (s: GameState) => void;
@@ -95,7 +101,7 @@ export function GameView({
   const [, force] = useReducer((n: number) => n + 1, 0);
   const gameRef = useRef<GameState | null>(null);
   if (!gameRef.current || gameRef.current.dateKey !== dateKey || (gameRef.current as GameState & { _run?: number })._run !== runId) {
-    const g = createGame(dateKey, cls) as GameState & { _run?: number };
+    const g = createGame(dateKey, cls, mode) as GameState & { _run?: number };
     g._run = runId;
     gameRef.current = g;
   }
@@ -138,7 +144,7 @@ export function GameView({
   const skin = useMemo(() => equippedSkin(cls), [cls]);
   const [prof, setProf] = useState<ProfAward | null>(null);
   // Only the first run of a day earns anything (trophy, proficiency, streak). Later runs are practice.
-  const firstAttempt = useRef(!dayResult(dateKey));
+  const firstAttempt = useRef(!dayResult(runKey(dateKey, mode)));
   const [turnMode, setTurnModeState] = useState<TurnMode>(getTurnMode);
   const pausedRef = useRef(false);
   pausedRef.current = paused || confirmQuit;
@@ -264,6 +270,18 @@ export function GameView({
           setConfirmQuit(false);
           e.preventDefault();
         }
+        return;
+      }
+      if (g.openShrine) {
+        if (k === "escape") {
+          closeShrine(g);
+          force();
+        } else if ((k === "1" || k === "2") && g.shrine) {
+          const b = snap(g);
+          takeBargain(g, g.shrine.offers[parseInt(k, 10) - 1]);
+          sync(b);
+        }
+        e.preventDefault();
         return;
       }
       const chest = g.openChest;
@@ -506,8 +524,9 @@ export function GameView({
   // Proficiency: awarded once when a run ends (only the first attempt of a day earns).
   useEffect(() => {
     if (s.status !== "playing" && !prof) {
-      recordRun({ date: s.dateKey, cls: s.cls, won: s.status === "won", turns: s.turn });
-      setProf(awardRun(s.dateKey, s.cls, s.player.xp, s.status === "won"));
+      const rk = runKey(s.dateKey, s.mode);
+      recordRun({ date: rk, cls: s.cls, won: s.status === "won", turns: s.turn });
+      setProf(awardRun(rk, s.cls, s.player.xp, s.status === "won"));
     }
   }, [s, s.status, prof]);
 
@@ -519,7 +538,7 @@ export function GameView({
   useEffect(() => {
     if (s.status === "won" && !reported.current) {
       reported.current = true;
-      if (firstAttempt.current) onVictory(s);
+      if (firstAttempt.current && s.mode === "daily") onVictory(s);
     }
   }, [s, s.status, onVictory]);
 
@@ -857,6 +876,7 @@ export function GameView({
 
       {showMap && <Minimap s={s} version={s.turn * 100 + s.player.x * 7 + s.player.z} onClose={() => setShowMap(false)} />}
       {s.openChest && <ChestModal s={s} onChange={force} />}
+      {s.openShrine && <ShrineModal s={s} onChange={force} />}
 
       {paused && !confirmQuit && (
         <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/78 p-4 backdrop-blur-[2px]" onClick={() => setPaused(false)}>
@@ -932,7 +952,7 @@ export function GameView({
             reported.current = false;
             firstAttempt.current = false;
             setProf(null);
-            const g = createGame(dateKey, cls) as GameState & { _run?: number };
+            const g = createGame(dateKey, cls, mode) as GameState & { _run?: number };
             g._run = runId;
             gameRef.current = g;
             dirAccum.current = g.player.dir;
