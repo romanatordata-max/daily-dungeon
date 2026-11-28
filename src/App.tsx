@@ -46,12 +46,13 @@ export default function App() {
   }, [soundOn]);
 
   useEffect(() => {
+    // iOS only unlocks audio inside certain gestures (touchend/click), so keep trying on each
+    // until the context is actually running
     const kick = () => sfx.init();
-    window.addEventListener("pointerdown", kick, { once: true });
-    window.addEventListener("keydown", kick, { once: true });
+    const evs = ["pointerdown", "touchend", "click", "keydown"] as const;
+    for (const e of evs) window.addEventListener(e, kick);
     return () => {
-      window.removeEventListener("pointerdown", kick);
-      window.removeEventListener("keydown", kick);
+      for (const e of evs) window.removeEventListener(e, kick);
     };
   }, []);
 

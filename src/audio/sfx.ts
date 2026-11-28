@@ -67,7 +67,8 @@ export class Sfx {
 
   init() {
     if (this.started) {
-      if (this.ctx && this.ctx.state === "suspended") void this.ctx.resume();
+      if (this.ctx && this.ctx.state !== "running" && this.enabled) void this.ctx.resume();
+      if (this.silentEl && this.silentEl.paused && this.enabled) void this.silentEl.play().catch(() => undefined);
       return;
     }
     try {
@@ -76,8 +77,21 @@ export class Sfx {
       this.ctx = ctx;
       const master = ctx.createGain();
       master.gain.value = this.enabled ? 0.85 : 0;
-      master.connect(ctx.destination);
+      const comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -16;
+      comp.ratio.value = 4;
+      comp.attack.value = 0.01;
+      comp.release.value = 0.3;
+      master.connect(comp);
+      comp.connect(ctx.destination);
       this.master = master;
+      this.unlockIOS();
+      if (ctx.state === "suspended") void ctx.resume();
+      document.addEventListener("visibilitychange", () => {
+        if (!this.ctx) return;
+        if (document.hidden) void this.ctx.suspend();
+        else if (this.enabled) void this.ctx.resume();
+      });
 
       const len = ctx.sampleRate * 2;
       const buf = ctx.createBuffer(1, len, ctx.sampleRate);
@@ -112,13 +126,13 @@ export class Sfx {
       dry.connect(send);
       this.dry = dry;
 
-      // low drone bed
+      // cave air: a soft band of filtered noise under everything
       const bedGain = ctx.createGain();
       bedGain.gain.value = 0.0;
       const filt = ctx.createBiquadFilter();
-      filt.type = "lowpass";
-      filt.frequency.value = 180;
-      filt.Q.value = 3;
+      filt.type = "bandpass";
+      filt.frequency.value = 320;
+      filt.Q.value = 0.8;
       const src = ctx.createBufferSource();
       src.buffer = buf;
       src.loop = true;
@@ -126,17 +140,11 @@ export class Sfx {
       filt.connect(bedGain);
       bedGain.connect(master);
       src.start();
-      const osc = ctx.createOscillator();
-      osc.type = "sine";
-      osc.frequency.value = 42;
-      const og = ctx.createGain();
-      og.gain.value = 0.055;
-      osc.connect(og);
-      og.connect(bedGain);
-      osc.start();
       this.bed = bedGain;
       this.bedFilter = filt;
-      bedGain.gain.setTargetAtTime(0.5, ctx.currentTime, 2);
+      bedGain.gain.setTargetAtTime(0.05, ctx.currentTime, 2);
+
+      this.startMusic();
 
       // the Keeper's hum: two detuned low saws through a narrow filter, silent until it's near
       const kg = ctx.createGain();
@@ -171,14 +179,299 @@ export class Sfx {
   setEnabled(on: boolean) {
     this.enabled = on;
     if (this.master && this.ctx) this.master.gain.setTargetAtTime(on ? 0.85 : 0, this.ctx.currentTime, 0.05);
+    if (this.silentEl) {
+      if (on) void this.silentEl.play().catch(() => undefined);
+      else this.silentEl.pause();
+    }
   }
 
   /** 0 = calm descent, 1 = the walls are coming down */
   setIntensity(v: number) {
+    this.intensity = v;
     if (!this.ctx || !this.bedFilter || !this.bed) return;
-    this.bedFilter.frequency.setTargetAtTime(150 + v * 520, this.ctx.currentTime, 0.6);
-    this.bed.gain.setTargetAtTime(0.45 + v * 0.55, this.ctx.currentTime, 0.6);
+    const t = this.ctx.currentTime;
+    this.bedFilter.frequency.setTargetAtTime(320 + v * 500, t, 0.6);
+    this.bed.gain.setTargetAtTime(0.05 + v * 0.05, t, 0.6);
+    if (this.padFilter) this.padFilter.frequency.setTargetAtTime(v > 0.5 ? 2400 : 1400, t, 1.5);
+    if (this.pulseBus) this.pulseBus.gain.setTargetAtTime(v > 0.5 ? 1 : 0, t, 0.8);
   }
+
+  // ------------------------------------------------------------------ music
+  // A generative score, all synthesised. Descent: slow minor pads, a low bass and a music box
+  // in the dark. Ascent: the harmony turns (a flat second creeps in), the filter opens and a
+  // drum and an arpeggio start driving you up the ladder. Kept in the 100 Hz - 2 kHz range so
+  // phone speakers carry it.
+  private intensity = 0;
+  private musicBus: GainNode | null = null;
+  private padFilter: BiquadFilterNode | null = null;
+  private pulseBus: GainNode | null = null;
+  private nextChord = 0;
+  private nextBell = 0;
+  private nextBeat = 0;
+  private chordIdx = 0;
+  private beatIdx = 0;
+  private bellNote = 4;
+  private chord: number[] = [];
+
+  private static readonly CALM = [
+    [50, 57, 60, 65], // Dm(add11)
+    [46, 53, 57, 62], // Bb maj7
+    [43, 50, 55, 58], // Gm
+    [45, 52, 57, 61], // A
+  ];
+  private static readonly DREAD = [
+    [50, 57, 62, 65], // Dm
+    [51, 58, 63, 67], // Eb: the flat second
+    [50, 57, 62, 65], // Dm
+    [48, 55, 60, 63], // Cm
+  ];
+  private static readonly BELLS = [74, 77, 79, 81, 84, 86, 89, 91, 93]; // D minor pentatonic
+
+  private hz(m: number) {
+    return 440 * Math.pow(2, (m - 69) / 12);
+  }
+
+  private startMusic() {
+    const ctx = this.ctx;
+    if (!ctx || !this.master || !this.verbSend) return;
+    const bus = ctx.createGain();
+    bus.gain.value = 0;
+    bus.connect(this.master);
+    bus.connect(this.verbSend);
+    bus.gain.setTargetAtTime(1, ctx.currentTime, 3);
+    this.musicBus = bus;
+    const pf = ctx.createBiquadFilter();
+    pf.type = "lowpass";
+    pf.frequency.value = 1400;
+    pf.Q.value = 0.6;
+    pf.connect(bus);
+    this.padFilter = pf;
+    const pulse = ctx.createGain();
+    pulse.gain.value = 0;
+    pulse.connect(bus);
+    this.pulseBus = pulse;
+    const t0 = ctx.currentTime + 0.3;
+    this.nextChord = t0;
+    this.nextBell = t0 + 3;
+    this.nextBeat = t0;
+    const tick = () => {
+      this.schedule();
+      this.timers.push(window.setTimeout(tick, 120));
+    };
+    tick();
+  }
+
+  private schedule() {
+    const ctx = this.ctx;
+    if (!ctx || ctx.state !== "running") return;
+    const ahead = ctx.currentTime + 0.5;
+    const dread = this.intensity > 0.5;
+    const len = dread ? 4.6 : 9.2; // seconds per chord
+
+    while (this.nextChord < ahead) {
+      const prog = dread ? Sfx.DREAD : Sfx.CALM;
+      this.chord = prog[this.chordIdx % prog.length];
+      this.pad(this.chord.map((n) => n + 12), this.nextChord, len);
+      this.bass(this.chord[0], this.nextChord, len);
+      this.chordIdx++;
+      this.nextChord += len;
+    }
+    while (this.nextBell < ahead) {
+      // a slow random walk along the scale, so the bells feel like a tune rather than noise
+      const step = [-2, -1, -1, 1, 1, 2][Math.floor(Math.random() * 6)];
+      this.bellNote = Math.max(0, Math.min(Sfx.BELLS.length - 1, this.bellNote + step));
+      if (!dread || Math.random() < 0.5) this.bell(Sfx.BELLS[this.bellNote], this.nextBell, (Math.random() * 2 - 1) * 0.6);
+      this.nextBell += dread ? 0.9 + Math.random() * 1.4 : 1.8 + Math.random() * 3.2;
+    }
+    const beat = 60 / 104;
+    while (this.nextBeat < ahead) {
+      if (dread && this.chord.length) {
+        const i = this.beatIdx % 8;
+        if (i === 0 || i === 3 || i === 4) this.drum(this.nextBeat, i === 0 ? 1 : 0.7);
+        const arp = [0, 2, 3, 2, 1, 2, 3, 2];
+        this.pluck(this.chord[arp[i]] + 24, this.nextBeat);
+        if (i % 2 === 1) this.tick(this.nextBeat);
+      }
+      this.beatIdx++;
+      this.nextBeat += beat / 2;
+    }
+  }
+
+  /** A slow pad: each chord tone as two detuned saws, swelling in and out. */
+  private pad(notes: number[], t: number, len: number) {
+    const ctx = this.ctx!;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(0.035, t + Math.min(2.6, len * 0.3));
+    g.gain.setValueAtTime(0.035, t + len * 0.75);
+    g.gain.linearRampToValueAtTime(0, t + len + 1.2);
+    g.connect(this.padFilter!);
+    for (const n of notes) {
+      for (const det of [-7, 7]) {
+        const o = ctx.createOscillator();
+        o.type = det < 0 ? "sawtooth" : "triangle";
+        o.frequency.value = this.hz(n);
+        o.detune.value = det;
+        o.connect(g);
+        o.start(t);
+        o.stop(t + len + 1.3);
+      }
+    }
+  }
+
+  /** The bass: a triangle an octave down with a little body, so phones still hear the root. */
+  private bass(note: number, t: number, len: number) {
+    const ctx = this.ctx!;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(0.06, t + 1.2);
+    g.gain.setValueAtTime(0.06, t + len * 0.8);
+    g.gain.linearRampToValueAtTime(0, t + len + 0.6);
+    const f = ctx.createBiquadFilter();
+    f.type = "lowpass";
+    f.frequency.value = 900;
+    g.connect(f);
+    f.connect(this.musicBus!);
+    for (const [mul, type] of [[1, "triangle"], [2, "triangle"], [3, "sine"]] as const) {
+      const o = ctx.createOscillator();
+      o.type = type;
+      o.frequency.value = this.hz(note) * mul;
+      o.connect(g);
+      o.start(t);
+      o.stop(t + len + 0.7);
+    }
+  }
+
+  /** A music-box bell: a little FM, a long ring, wet in the hall. */
+  private bell(note: number, t: number, pan: number) {
+    const ctx = this.ctx!;
+    const f = this.hz(note);
+    const car = ctx.createOscillator();
+    car.frequency.value = f;
+    const mod = ctx.createOscillator();
+    mod.frequency.value = f * 3.5;
+    const mg = ctx.createGain();
+    mg.gain.setValueAtTime(f * 1.2, t);
+    mg.gain.exponentialRampToValueAtTime(1, t + 1.6);
+    mod.connect(mg);
+    mg.connect(car.frequency);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(0.075, t + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0005, t + 2.8);
+    const p = ctx.createStereoPanner();
+    p.pan.value = pan;
+    car.connect(g);
+    g.connect(p);
+    p.connect(this.musicBus!);
+    car.start(t);
+    mod.start(t);
+    car.stop(t + 2.9);
+    mod.stop(t + 2.9);
+  }
+
+  /** A short plucked arpeggio note for the climb. */
+  private pluck(note: number, t: number) {
+    const ctx = this.ctx!;
+    const o = ctx.createOscillator();
+    o.type = "square";
+    o.frequency.value = this.hz(note);
+    const f = ctx.createBiquadFilter();
+    f.type = "lowpass";
+    f.frequency.setValueAtTime(2400, t);
+    f.frequency.exponentialRampToValueAtTime(500, t + 0.2);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.03, t);
+    g.gain.exponentialRampToValueAtTime(0.0005, t + 0.25);
+    o.connect(f);
+    f.connect(g);
+    g.connect(this.pulseBus!);
+    o.start(t);
+    o.stop(t + 0.3);
+  }
+
+  /** A floor tom: a pitch drop with a click on top, so it reads on small speakers. */
+  private drum(t: number, v: number) {
+    const ctx = this.ctx!;
+    const o = ctx.createOscillator();
+    o.type = "sine";
+    o.frequency.setValueAtTime(150, t);
+    o.frequency.exponentialRampToValueAtTime(55, t + 0.22);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.22 * v, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+    o.connect(g);
+    g.connect(this.pulseBus!);
+    o.start(t);
+    o.stop(t + 0.4);
+    if (this.noiseBuf) {
+      const n = ctx.createBufferSource();
+      n.buffer = this.noiseBuf;
+      const nf = ctx.createBiquadFilter();
+      nf.type = "bandpass";
+      nf.frequency.value = 1800;
+      const ng = ctx.createGain();
+      ng.gain.setValueAtTime(0.05 * v, t);
+      ng.gain.exponentialRampToValueAtTime(0.001, t + 0.04);
+      n.connect(nf);
+      nf.connect(ng);
+      ng.connect(this.pulseBus!);
+      n.start(t, Math.random());
+      n.stop(t + 0.05);
+    }
+  }
+
+  /** A dry stick on the off-beat. */
+  private tick(t: number) {
+    const ctx = this.ctx!;
+    if (!this.noiseBuf) return;
+    const n = ctx.createBufferSource();
+    n.buffer = this.noiseBuf;
+    const nf = ctx.createBiquadFilter();
+    nf.type = "highpass";
+    nf.frequency.value = 3000;
+    const ng = ctx.createGain();
+    ng.gain.setValueAtTime(0.025, t);
+    ng.gain.exponentialRampToValueAtTime(0.001, t + 0.03);
+    n.connect(nf);
+    nf.connect(ng);
+    ng.connect(this.pulseBus!);
+    n.start(t, Math.random());
+    n.stop(t + 0.04);
+  }
+
+  /**
+   * iPhones play Web Audio through the "ambient" channel, which the silent switch mutes.
+   * Asking for the playback session (Safari 16.4+), and playing a looping silent <audio> clip
+   * for older versions, moves it to the media channel like a video would.
+   */
+  private unlockIOS() {
+    try {
+      const nav = navigator as Navigator & { audioSession?: { type: string } };
+      if (nav.audioSession) nav.audioSession.type = "playback";
+    } catch {
+      /* not supported */
+    }
+    try {
+      const rate = 8000, n = rate / 2;
+      const bytes = new Uint8Array(44 + n * 2);
+      const v = new DataView(bytes.buffer);
+      const str = (o: number, t: string) => [...t].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+      str(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); str(8, "WAVE"); str(12, "fmt ");
+      v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+      v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+      str(36, "data"); v.setUint32(40, n * 2, true);
+      const el = document.createElement("audio");
+      el.src = URL.createObjectURL(new Blob([bytes], { type: "audio/wav" }));
+      el.loop = true;
+      el.setAttribute("playsinline", "");
+      void el.play().catch(() => undefined);
+      this.silentEl = el;
+    } catch {
+      /* fine */
+    }
+  }
+  private silentEl: HTMLAudioElement | null = null;
 
   /** 0 = calm, 1 = the collapse or the Keeper is right on you: a heartbeat that quickens. */
   setHeart(urgency: number) {
