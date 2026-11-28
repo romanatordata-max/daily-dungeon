@@ -1,8 +1,8 @@
-# Daily Dungeon
+# Old Maw
 
 A new dungeon every day. One lantern, one relic, one way down, and you only get today.
 
-A daily, one-attempt, turn-based first-person dungeon crawl for the mobile web. Everyone gets the
+A daily dungeon crawl: a one-attempt, turn-based first-person dungeon crawl for the mobile web. Everyone gets the
 same maze, hero and relic each day (seeded from the date). Find the relic, then get back to the
 ladder before the labyrinth collapses behind you.
 

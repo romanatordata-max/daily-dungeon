@@ -35,7 +35,7 @@ export function shareText(s: GameState, _streak = 0, counted?: { won: boolean; t
   const won = counted ? counted.won : s.status === "won";
   const turns = counted ? counted.turns : s.turn;
   const lines = [
-    won ? `I escaped the Daily Dungeon with ${relic}. Can you?` : `I didn't escape the Daily Dungeon today. Can you?`,
+    won ? `I escaped Old Maw with ${relic}. Can you?` : `I didn't escape Old Maw today. Can you?`,
     `Day ${dayNumber(s.dateKey)} · ${def.name} · ${turns} turns`,
   ];
   try {
