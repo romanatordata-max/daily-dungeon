@@ -33,7 +33,7 @@ export function Logo({ className }: { className?: string }) {
         <g className="dd-logo-flame" dangerouslySetInnerHTML={{ __html: MARK_FLAME }} />
       </g>
       <g dangerouslySetInnerHTML={{ __html: WORDMARK_ALL }} />
-      <text x="82.5" y="80" textLength="121.5" lengthAdjust="spacing" fontSize="6.6" fill="#8d939a"
+      <text x="82.5" y="80" textLength="121.5" lengthAdjust="spacing" fontSize="6.6" fill="#ffb457"
         style={{ fontFamily: "var(--font-mono, ui-monospace, monospace)", fontWeight: 600 }}>— DAILY DUNGEON —</text>
     </svg>
   );
