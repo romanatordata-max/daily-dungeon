@@ -740,7 +740,7 @@ export function GameView({
       {/* ---------------- bottom ---------------- */}
       <div ref={bottomRef} className="pointer-events-none absolute inset-x-0 bottom-0 z-20 space-y-1.5 p-2 sm:p-3">
         {/* log */}
-        <div className="-mx-2 max-w-xl space-y-0.5 px-2 py-1 sm:-mx-3 sm:px-3" style={{ background: "linear-gradient(90deg, rgba(7,9,12,0.72) 0%, rgba(7,9,12,0.5) 60%, rgba(7,9,12,0) 100%)" }}>
+        <div className="max-w-xl space-y-0.5">
           {logTail.map((l, i) => (
             <p
               key={l.id}

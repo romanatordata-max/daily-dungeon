@@ -118,13 +118,13 @@ export function EndScreen({
               </p>
             </div>
           </div>
-          <div className="grid grid-cols-4 pt-1.5 text-center">
+          <div className="grid grid-cols-4 py-2 text-center">
             {stats.map(([k, v, c], i) => (
-              <div key={k} className={i ? "border-l-2 border-[#0b0d10]" : ""}>
+              <div key={k} className={`flex flex-col items-center justify-center gap-2 text-[7px] leading-none ${i ? "border-l-2 border-[#0b0d10]" : ""}`}>
                 <PixTitle color="#8f9aa6">
                   <span className="text-[7px]">{k}</span>
                 </PixTitle>
-                <p className="font-display text-[16px] leading-tight" style={{ color: c, textShadow: "2px 2px 0 #07090c" }}>
+                <p className="font-display text-[16px] leading-none" style={{ color: c, textShadow: "2px 2px 0 #07090c" }}>
                   {v}
                 </p>
               </div>
