@@ -62,6 +62,7 @@ export class Sfx {
   private keeperGain: GainNode | null = null;
   private keeperPan: StereoPannerNode | null = null;
   private heart = 0;
+  private foot = 1;
   enabled = true;
   private started = false;
 
@@ -144,6 +145,37 @@ export class Sfx {
       this.bedFilter = filt;
       bedGain.gain.setTargetAtTime(0.05, ctx.currentTime, 2);
 
+      // the dungeon hum: two slightly detuned low saws through a slowly breathing filter.
+      // The fundamental is felt on headphones; its harmonics (110-330 Hz) carry on phones.
+      const hum = ctx.createGain();
+      hum.gain.value = 0;
+      const hf = ctx.createBiquadFilter();
+      hf.type = "lowpass";
+      hf.frequency.value = 280;
+      hf.Q.value = 2.5;
+      for (const f of [55, 55.35, 82.6]) {
+        const o = ctx.createOscillator();
+        o.type = "sawtooth";
+        o.frequency.value = f;
+        const og = ctx.createGain();
+        og.gain.value = f > 80 ? 0.35 : 1;
+        o.connect(og);
+        og.connect(hf);
+        o.start();
+      }
+      const lfo = ctx.createOscillator();
+      lfo.frequency.value = 0.07;
+      const lg = ctx.createGain();
+      lg.gain.value = 90;
+      lfo.connect(lg);
+      lg.connect(hf.frequency);
+      lfo.start();
+      hf.connect(hum);
+      hum.connect(master);
+      hum.connect(this.verbSend!);
+      this.hum = hum;
+      this.humFilter = hf;
+
       this.startMusic();
 
       // the Keeper's hum: two detuned low saws through a narrow filter, silent until it's near
@@ -185,15 +217,116 @@ export class Sfx {
     }
   }
 
-  /** 0 = calm descent, 1 = the walls are coming down */
+  /** 0 = calm descent, 1 = the walls are coming down. In the dungeon this only tightens the hum. */
   setIntensity(v: number) {
     this.intensity = v;
-    if (!this.ctx || !this.bedFilter || !this.bed) return;
+    this.applyScene();
+  }
+
+  /** Menus get the score; the dungeon gets the hum and nothing else. */
+  setScene(scene: "menu" | "dungeon") {
+    if (this.scene === scene) return;
+    this.scene = scene;
+    if (scene === "menu" && this.ctx) {
+      // restart the score cleanly on the next bar
+      const t = this.ctx.currentTime + 0.2;
+      this.nextChord = this.nextBell = this.nextBeat = t;
+      this.chordIdx = 0;
+    }
+    this.applyScene();
+  }
+
+  private scene: "menu" | "dungeon" = "menu";
+  private hum: GainNode | null = null;
+  private humFilter: BiquadFilterNode | null = null;
+
+  private applyScene() {
+    if (!this.ctx) return;
     const t = this.ctx.currentTime;
-    this.bedFilter.frequency.setTargetAtTime(320 + v * 500, t, 0.6);
-    this.bed.gain.setTargetAtTime(0.05 + v * 0.05, t, 0.6);
-    if (this.padFilter) this.padFilter.frequency.setTargetAtTime(v > 0.5 ? 2400 : 1400, t, 1.5);
-    if (this.pulseBus) this.pulseBus.gain.setTargetAtTime(v > 0.5 ? 1 : 0, t, 0.8);
+    const dungeon = this.scene === "dungeon";
+    const v = dungeon ? this.intensity : 0;
+    this.musicBus?.gain.setTargetAtTime(dungeon ? 0 : 1, t, dungeon ? 0.8 : 2.5);
+    this.hum?.gain.setTargetAtTime(dungeon ? 0.09 + v * 0.05 : 0, t, dungeon ? 2 : 0.8);
+    this.humFilter?.frequency.setTargetAtTime(280 + v * 220, t, 1.2);
+    this.bedFilter?.frequency.setTargetAtTime(320 + v * 500, t, 0.6);
+    this.bed?.gain.setTargetAtTime(dungeon ? 0.05 + v * 0.05 : 0.03, t, 0.6);
+    if (this.padFilter) this.padFilter.frequency.setTargetAtTime(1400, t, 1.5);
+    if (this.pulseBus) this.pulseBus.gain.setTargetAtTime(0, t, 0.8);
+  }
+
+  /**
+   * Old Maw talks the way Banjo's Gruntilda or an Animal Crossing villager does: one deep,
+   * grumbling "blah" per word, falling as the line goes on. Vowel formants keep it audible on phones.
+   */
+  mawSpeak(text: string) {
+    const ctx = this.ctx;
+    if (!ctx || !this.dry || !this.enabled) return;
+    const words = text.split(/\s+/).filter(Boolean).slice(0, 18);
+    let t = ctx.currentTime + 0.05;
+    const n = words.length;
+    words.forEach((w, i) => {
+      const syl = w.replace(/[^a-z]/gi, "").length > 6 ? 2 : 1;
+      for (let k = 0; k < syl; k++) {
+        const contour = 1.12 - (i / Math.max(1, n - 1)) * 0.28;
+        this.blah(t, 64 * contour * (0.93 + Math.random() * 0.14), i === n - 1 && k === syl - 1);
+        t += 0.12 + Math.random() * 0.05;
+      }
+      if (/[.,!?;:—]$/.test(w)) t += 0.22;
+    });
+    // a low breath under the whole line
+    this.swell(Math.min(3, t - ctx.currentTime + 0.4), 0.04, "lowpass", 220, 2);
+  }
+
+  private blah(t: number, f0: number, last: boolean) {
+    const ctx = this.ctx!;
+    const dur = last ? 0.32 : 0.15;
+    const src = ctx.createOscillator();
+    src.type = "sawtooth";
+    src.frequency.setValueAtTime(f0 * 1.06, t);
+    src.frequency.exponentialRampToValueAtTime(f0 * (last ? 0.82 : 0.96), t + dur);
+    const sub = ctx.createOscillator();
+    sub.type = "sine";
+    sub.frequency.value = f0 / 2;
+    // "bl" -> "ah": the first formant opens up as the mouth does
+    const f1 = ctx.createBiquadFilter();
+    f1.type = "bandpass";
+    f1.Q.value = 5;
+    f1.frequency.setValueAtTime(300, t);
+    f1.frequency.linearRampToValueAtTime(720, t + 0.045);
+    f1.frequency.linearRampToValueAtTime(600, t + dur);
+    const f2 = ctx.createBiquadFilter();
+    f2.type = "bandpass";
+    f2.Q.value = 7;
+    f2.frequency.setValueAtTime(900, t);
+    f2.frequency.linearRampToValueAtTime(1150, t + 0.05);
+    const g2 = ctx.createGain();
+    g2.gain.value = 0.5;
+    // the grumble: a fast wobble in the throat
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0, t);
+    env.gain.linearRampToValueAtTime(0.9, t + 0.018);
+    env.gain.setValueAtTime(0.82, t + dur * 0.6);
+    env.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    const trem = ctx.createOscillator();
+    trem.frequency.value = 26 + Math.random() * 6;
+    const tg = ctx.createGain();
+    tg.gain.value = 0.22;
+    trem.connect(tg);
+    tg.connect(env.gain);
+    src.connect(f1);
+    src.connect(f2);
+    f2.connect(g2);
+    f1.connect(env);
+    g2.connect(env);
+    const sg = ctx.createGain();
+    sg.gain.value = 0.12;
+    sub.connect(sg);
+    sg.connect(env);
+    env.connect(this.dry!);
+    for (const o of [src, sub, trem]) {
+      o.start(t);
+      o.stop(t + dur + 0.02);
+    }
   }
 
   // ------------------------------------------------------------------ music
@@ -263,9 +396,9 @@ export class Sfx {
 
   private schedule() {
     const ctx = this.ctx;
-    if (!ctx || ctx.state !== "running") return;
+    if (!ctx || ctx.state !== "running" || this.scene !== "menu") return;
     const ahead = ctx.currentTime + 0.5;
-    const dread = this.intensity > 0.5;
+    const dread = false; // the climb score is retired: the dungeon has only its hum
     const len = dread ? 4.6 : 9.2; // seconds per chord
 
     while (this.nextChord < ahead) {
@@ -624,10 +757,18 @@ export class Sfx {
     if (!this.ctx || !this.enabled) return;
     const v = this.voice(pan, dist > 0 ? Math.max(0.15, 1 - dist / 9) : 1);
     switch (cue) {
-      case "step":
-        this.noise(0.13, 0.16, "lowpass", 340, 1);
-        this.tone(88 + Math.random() * 16, 0.09, 0.05, "sine", 55);
+      case "step": {
+        // two footfalls per tile: a soft heel thud and a crunch of grit, alternating feet
+        for (let k = 0; k < 2; k++) {
+          const side = (this.foot = -this.foot) * 0.18;
+          const fv = this.voice(side, 1);
+          const d = k * 0.2 + Math.random() * 0.02;
+          this.tone(118 + Math.random() * 18, 0.09, 0.16, "sine", 64, d, fv);
+          this.noise(0.08, 0.15, "bandpass", 1300 + Math.random() * 900, 1.4, fv, d + 0.012);
+          this.noise(0.05, 0.05, "highpass", 3200, 0.7, fv, d + 0.03);
+        }
         break;
+      }
       case "splash":
         this.noise(0.22, 0.14, "bandpass", 1400, 1.2);
         this.noise(0.12, 0.1, "lowpass", 300, 1);
@@ -745,9 +886,8 @@ export class Sfx {
         this.noise(0.3, 0.25, "lowpass", 300, 1);
         break;
       case "maw":
-        // a low, breathy swell with a minor chord buried in it
-        this.swell(2.2, 0.07, "lowpass", 260, 2);
-        [73.4, 87.3, 110].forEach((f, i) => this.tone(f, 2.0, 0.035, "sawtooth", f * 0.98, i * 0.06));
+        // the voice itself is mawSpeak(text); this is only the rumble when there are no words
+        this.swell(1.6, 0.06, "lowpass", 240, 2);
         break;
       case "keeperRise":
         this.tone(55, 2.4, 0.12, "sawtooth", 41, 0, v);

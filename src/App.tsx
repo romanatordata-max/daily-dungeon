@@ -45,6 +45,11 @@ export default function App() {
     sfx.setEnabled(soundOn);
   }, [soundOn]);
 
+  // the score plays on the menus; the dungeon (GameView) switches to its hum
+  useEffect(() => {
+    if (screen !== "play") sfx.setScene("menu");
+  }, [screen]);
+
   useEffect(() => {
     // iOS only unlocks audio inside certain gestures (touchend/click), so keep trying on each
     // until the context is actually running

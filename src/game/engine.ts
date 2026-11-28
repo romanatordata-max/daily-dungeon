@@ -1809,7 +1809,6 @@ export function takeBargain(s: GameState, id: BargainId): boolean {
   s.shrine.used = true;
   s.openShrine = false;
   s.fx.pickup = 1;
-  sound(s, "maw");
   pushLog(s, `${BARGAINS[id].name}: ${BARGAINS[id].gain.toLowerCase()}. It takes its price.`, "arcane");
   maw(s, "shrine");
   endTurn(s);

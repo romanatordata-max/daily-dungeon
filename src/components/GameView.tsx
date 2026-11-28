@@ -179,7 +179,8 @@ export function GameView({
         const dz = e.z - g.player.z;
         const side = dx * -fwd.z + dz * fwd.x; // + = to your right
         const dist = Math.hypot(dx, dz);
-        sfx.play(e.cue as Parameters<typeof sfx.play>[0], dist > 0 ? Math.max(-1, Math.min(1, side / 3)) : 0, dist);
+        if (e.cue === "maw" && g.maw.caption) sfx.mawSpeak(g.maw.caption.text);
+        else sfx.play(e.cue as Parameters<typeof sfx.play>[0], dist > 0 ? Math.max(-1, Math.min(1, side / 3)) : 0, dist);
       }
       g.sounds.length = 0;
       force();
@@ -533,7 +534,8 @@ export function GameView({
   // ------------------------------------------------------------- side effects
   useEffect(() => {
     sfx.setIntensity(s.relicTaken ? 1 : 0);
-  }, [s.relicTaken, s.turn]);
+    sfx.setScene(s.status === "playing" ? "dungeon" : "menu");
+  }, [s.relicTaken, s.turn, s.status]);
 
   useEffect(() => {
     if (s.status === "won" && !reported.current) {
