@@ -142,7 +142,7 @@ export class Sfx {
       elp.connect(fb);
       fb.connect(delay);
       const eout = ctx.createGain();
-      eout.gain.value = 0.55;
+      eout.gain.value = 0.45;
       elp.connect(eout);
       eout.connect(master);
       eout.connect(send);
@@ -779,17 +779,14 @@ export class Sfx {
     const v = this.voice(pan, dist > 0 ? Math.max(0.15, 1 - dist / 9) : 1);
     switch (cue) {
       case "step": {
-        // one heavy footfall: a deep heel thud, a dull scuff of grit, and a short echo off the stone
-        const side = (this.foot = -this.foot) * 0.12;
+        // one soft, padded thud: a low body, a muffled knock on top, and a faint echo off the stone
+        const side = (this.foot = -this.foot) * 0.1;
         const fv = this.voice(side, 1);
         const out = this.stepEcho ?? fv;
-        this.tone(92 + Math.random() * 10, 0.16, 0.22, "sine", 46, 0, fv);
-        this.tone(184 + Math.random() * 14, 0.07, 0.06, "triangle", 120, 0, fv);
-        this.noise(0.11, 0.13, "lowpass", 420, 1, fv, 0.004);
-        this.noise(0.09, 0.07, "bandpass", 650 + Math.random() * 250, 1.2, fv, 0.01);
-        // the same footfall into the echo line (quieter)
-        this.tone(92, 0.14, 0.09, "sine", 46, 0, out);
-        this.noise(0.1, 0.05, "lowpass", 420, 1, out, 0.004);
+        this.tone(78 + Math.random() * 8, 0.13, 0.13, "sine", 48, 0, fv);
+        this.noise(0.09, 0.08, "lowpass", 260 + Math.random() * 60, 0.8, fv, 0.003);
+        this.tone(150 + Math.random() * 10, 0.05, 0.025, "sine", 105, 0, fv);
+        this.tone(78, 0.11, 0.05, "sine", 48, 0, out);
         break;
       }
       case "splash":
