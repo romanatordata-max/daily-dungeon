@@ -64,6 +64,7 @@ export class Sfx {
   private heart = 0;
   private foot = 1;
   private stepEcho: GainNode | null = null;
+  private mawBus: GainNode | null = null;
   enabled = true;
   private started = false;
 
@@ -147,6 +148,31 @@ export class Sfx {
       eout.connect(master);
       eout.connect(send);
       this.stepEcho = echoIn;
+
+      // Old Maw's voice: dry, plus a long darkening echo that repeats and sinks into a deep hall
+      const mawIn = ctx.createGain();
+      mawIn.connect(dry);
+      const mDelay = ctx.createDelay(2);
+      mDelay.delayTime.value = 0.34;
+      const mFb = ctx.createGain();
+      mFb.gain.value = 0.52;
+      const mLp = ctx.createBiquadFilter();
+      mLp.type = "lowpass";
+      mLp.frequency.value = 1100;
+      mawIn.connect(mDelay);
+      mDelay.connect(mLp);
+      mLp.connect(mFb);
+      mFb.connect(mDelay);
+      const mOut = ctx.createGain();
+      mOut.gain.value = 0.6;
+      mLp.connect(mOut);
+      mOut.connect(master);
+      const mVerb = ctx.createGain();
+      mVerb.gain.value = 1.1;
+      mawIn.connect(mVerb);
+      mOut.connect(mVerb);
+      mVerb.connect(verb);
+      this.mawBus = mawIn;
 
       // cave air: a soft band of filtered noise under everything
       const bedGain = ctx.createGain();
@@ -343,7 +369,7 @@ export class Sfx {
     sg.gain.value = 0.12;
     sub.connect(sg);
     sg.connect(env);
-    env.connect(this.dry!);
+    env.connect(this.mawBus ?? this.dry!);
     for (const o of [src, sub, trem]) {
       o.start(t);
       o.stop(t + dur + 0.02);
