@@ -779,14 +779,16 @@ export class Sfx {
     const v = this.voice(pan, dist > 0 ? Math.max(0.15, 1 - dist / 9) : 1);
     switch (cue) {
       case "step": {
-        // one soft, padded thud: a low body, a muffled knock on top, and a faint echo off the stone
+        // one padded thud. Pitched where phone speakers can play it (a falling 170 -> 80 Hz body
+        // and a muffled knock around 250-500 Hz), with a faint echo off the stone.
         const side = (this.foot = -this.foot) * 0.1;
         const fv = this.voice(side, 1);
         const out = this.stepEcho ?? fv;
-        this.tone(78 + Math.random() * 8, 0.13, 0.13, "sine", 48, 0, fv);
-        this.noise(0.09, 0.08, "lowpass", 260 + Math.random() * 60, 0.8, fv, 0.003);
-        this.tone(150 + Math.random() * 10, 0.05, 0.025, "sine", 105, 0, fv);
-        this.tone(78, 0.11, 0.05, "sine", 48, 0, out);
+        this.tone(165 + Math.random() * 15, 0.12, 0.26, "sine", 78, 0, fv);
+        this.tone(260 + Math.random() * 20, 0.05, 0.06, "triangle", 160, 0, fv);
+        this.noise(0.08, 0.2, "lowpass", 520 + Math.random() * 80, 0.9, fv, 0.002);
+        this.tone(165, 0.1, 0.07, "sine", 78, 0, out);
+        this.noise(0.07, 0.05, "lowpass", 520, 0.9, out, 0.002);
         break;
       }
       case "splash":
