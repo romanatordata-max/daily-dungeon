@@ -1,6 +1,6 @@
 // Weekly rhythm: one modifier for the whole week (Monday to Sunday), and the Sunday Gauntlet.
 // Also the shrine bargains, which are plain data the engine applies.
-import { parseKey } from "./rng";
+import { hashStr, parseKey } from "./rng";
 
 export type ModId = "lightless" | "restless" | "generous" | "brittle" | "hungry" | "glass";
 
@@ -53,6 +53,33 @@ export function modFor(key: string): ModDef {
   // launch week (1 December 2026) opens gently, then the cycle runs on
   const w = weekIndex(key) - weekIndex("2026-12-01");
   return MODS[ORDER[((w % ORDER.length) + ORDER.length) % ORDER.length]];
+}
+
+/**
+ * The week's modifier only strikes on one or two of its days (Monday to Saturday, never the
+ * Gauntlet). Which days, and whether it's one or two, is fixed per week for everyone.
+ */
+export function modDays(key: string): string[] {
+  const w = weekIndex(key);
+  const monday = w * 7 + 4;
+  const h = hashStr(`mod-days::${w}`);
+  const first = h % 6;
+  const days = [first];
+  if ((h >>> 8) % 2 === 0) {
+    let second = (h >>> 12) % 6;
+    if (Math.abs(second - first) < 2) second = (first + 3) % 6; // spread them out
+    days.push(second);
+  }
+  return days.sort((a, b) => a - b).map((d) => keyOf(monday + d));
+}
+
+/** The modifier in force on this date, if any. */
+export function activeMod(key: string): ModDef | null {
+  return modDays(key).includes(key) ? modFor(key) : null;
+}
+
+export function weekdayName(key: string): string {
+  return ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"][(epochDay(key) - 4 + 7000) % 7];
 }
 
 /** Time until the next Gauntlet opens (local midnight starting Sunday), or 0 if it is open now. */

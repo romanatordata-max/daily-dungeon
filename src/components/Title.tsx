@@ -10,7 +10,7 @@ import { getTurnMode, setTurnMode, type TurnMode } from "../game/prefs";
 import { HI, PixPanel, PixTitle, rich } from "./pix";
 import { dayResult, runKey, streaks } from "../game/history";
 import { IconLock, IconMute, IconSound, IconTrophy } from "./Icons";
-import { countdown, gauntletClosesIn, gauntletOpensIn, isSunday, modFor } from "../game/weekly";
+import { activeMod, countdown, gauntletClosesIn, gauntletOpensIn, isSunday, modDays, modFor, weekdayName } from "../game/weekly";
 
 const DEBUG = typeof window !== "undefined" && new URLSearchParams(window.location.search).has("debug");
 
@@ -38,13 +38,15 @@ export function Title({
   soundOn: boolean;
   onToggleSound: () => void;
 }) {
-  const [card, setCard] = useState<null | "how" | "settings">(null);
+  const [card, setCard] = useState<null | "how" | "settings" | "gauntlet">(null);
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const t = window.setInterval(() => setNow(new Date()), 30000);
     return () => window.clearInterval(t);
   }, []);
   const mod = modFor(dateKey);
+  const modToday = activeMod(dateKey);
+  const strikeDays = modDays(dateKey);
   const gOpen = isSunday(dateKey);
   const gDone = gOpen ? dayResult(runKey(dateKey, "gauntlet")) : null;
   const def = CLASSES[cls];
@@ -103,14 +105,16 @@ export function Title({
           )}
         </div>
 
-        {/* this week's modifier */}
+        {/* this week's modifier: strikes on one or two days */}
         <div className={`dd-rise mx-auto max-w-[19rem] text-center ${short ? "mt-2" : "mt-3"}`} style={{ animationDelay: "110ms" }}>
-          <span className="inline-block border-2 border-[#07090c] bg-[#14171b] px-2 py-0.5" style={{ boxShadow: `inset 0 0 0 1px ${mod.accent}55` }}>
-            <PixTitle color={mod.accent}>
-              <span className="text-[8px] tracking-[0.25em]">THIS WEEK · {mod.name.toUpperCase()}</span>
+          <span className="inline-block border-2 border-[#07090c] bg-[#14171b] px-2 py-0.5" style={{ boxShadow: `inset 0 0 0 1px ${mod.accent}${modToday ? "cc" : "44"}` }}>
+            <PixTitle color={modToday ? mod.accent : "#8f9aa6"}>
+              <span className="text-[8px] tracking-[0.25em]">
+                {modToday ? `TODAY · ${mod.name.toUpperCase()}` : `THIS WEEK · ${mod.name.toUpperCase()} · ${strikeDays.map(weekdayName).join(" & ").toUpperCase()}`}
+              </span>
             </PixTitle>
           </span>
-          <p className="mt-1 font-mono text-[10px] leading-snug text-[#8f9aa6]">{rich(mod.blurb)}</p>
+          {modToday && <p className="mt-1 font-mono text-[10px] leading-snug text-[#8f9aa6]">{rich(mod.blurb)}</p>}
         </div>
 
         {/* today's relic, filling the gap above the menu */}
@@ -127,16 +131,19 @@ export function Title({
             </span>
           </button>
           <button
-            onClick={gOpen ? onGauntlet : undefined}
-            disabled={!gOpen}
-            className="dd-pixbtn flex items-center justify-center gap-2 px-3 py-2.5 font-pixel text-[10px] tracking-widest disabled:cursor-not-allowed"
-            style={gOpen ? { borderColor: "#c8a6ff", color: "#e2d2ff", boxShadow: "0 0 14px rgba(200,166,255,0.35)" } : { color: "#6b7683" }}
+            onClick={gOpen ? onGauntlet : () => setCard("gauntlet")}
+            className="dd-gauntlet group relative flex items-center justify-center gap-2 overflow-hidden px-3 py-2.5"
             title={gOpen ? "The Gauntlet is open today" : "The Gauntlet opens on Sunday"}
           >
-            {gOpen ? <span style={{ color: "#c8a6ff" }}>⚔</span> : <IconLock className="h-3.5 w-3.5" />}
-            THE GAUNTLET
-            <span className="ml-1 border-2 border-[#07090c] bg-[#0b0d10] px-1.5 py-0.5 text-[8px]" style={{ color: gOpen ? "#c8a6ff" : "#6b7683" }}>
-              {gOpen ? (gDone ? (gDone.won ? "SURVIVED" : "FELL") + " · PRACTICE" : `CLOSES IN ${countdown(gauntletClosesIn(now)).toUpperCase()}`) : `OPENS IN ${countdown(gauntletOpensIn(now, dateKey)).toUpperCase()}`}
+            {gOpen ? <span className="font-pixel text-[12px] text-[#ff5a4a]">⚔</span> : <IconLock className="h-3.5 w-3.5 text-[#ff5a4a]" />}
+            <span className="font-pixel text-[12px] tracking-[0.18em] text-[#ff6a5a]" style={{ textShadow: "2px 2px 0 #07090c" }}>
+              THE GAUNTLET
+            </span>
+            <span
+              className={`ml-1 border-2 border-[#07090c] px-1.5 py-0.5 font-pixel text-[9px] tracking-wider ${gOpen && !gDone ? "dd-blink-soft" : ""}`}
+              style={{ background: "#2a0806", color: "#ff3b2f", boxShadow: "inset 0 0 0 1px #7a1a14", textShadow: "1px 1px 0 #07090c" }}
+            >
+              {gOpen ? (gDone ? (gDone.won ? "SURVIVED" : "FELL") + " · PRACTICE" : `CLOSES ${countdown(gauntletClosesIn(now)).toUpperCase()}`) : countdown(gauntletOpensIn(now, dateKey)).toUpperCase()}
             </span>
           </button>
           <MenuBtn onClick={onTrophies}>
@@ -155,13 +162,43 @@ export function Title({
       {card && (
         <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/80 p-3 backdrop-blur-[2px] sm:items-center" onClick={() => setCard(null)}>
           <PixPanel scale={3} className="dd-pop max-h-[86vh] w-full max-w-sm overflow-y-auto px-2 py-1 dd-scroll" onClick={(e) => e.stopPropagation()}>
-            {card === "how" ? <HowToPlay /> : <Settings dateKey={dateKey} onDateChange={onDateChange} soundOn={soundOn} onToggleSound={onToggleSound} />}
+            {card === "how" ? (
+              <HowToPlay />
+            ) : card === "gauntlet" ? (
+              <GauntletCard opensIn={countdown(gauntletOpensIn(now, dateKey)).toUpperCase()} />
+            ) : (
+              <Settings dateKey={dateKey} onDateChange={onDateChange} soundOn={soundOn} onToggleSound={onToggleSound} />
+            )}
             <button onClick={() => setCard(null)} className="dd-pixbtn mt-5 w-full py-3 font-pixel text-[10px] tracking-widest text-bone">
-              {card === "how" ? "GOT IT" : "DONE"}
+              {card === "how" ? "GOT IT" : card === "gauntlet" ? "I'LL BE BACK" : "DONE"}
             </button>
           </PixPanel>
         </div>
       )}
+    </div>
+  );
+}
+
+/** The locked Gauntlet: Old Maw explains, in its own voice. */
+function GauntletCard({ opensIn }: { opensIn: string }) {
+  return (
+    <div className="px-1 pt-2 text-center">
+      <PixTitle color="#ff5a4a">
+        <span className="text-[18px]">THE GAUNTLET</span>
+      </PixTitle>
+      <p className="mt-1 font-pixel text-[8px] tracking-[0.3em] text-[#c9604e]">OLD MAW SPEAKS</p>
+      <div className="mt-4 space-y-3 font-lore text-[15px] italic leading-relaxed text-[#e8a593]" style={{ textShadow: "0 0 18px rgba(201,96,78,0.35)" }}>
+        <p>Every seventh day I open the deep doors.</p>
+        <p>Behind them I keep the things I never show the daylight. The rarest relics. The ones nobody has carried up. Not yet.</p>
+        <p>The halls are longer down there. The things in them are hungrier. You get one try, and only for the day.</p>
+        <p>Come back on Sunday. I'll be waiting. I am always waiting.</p>
+      </div>
+      <div className="mt-5 inline-block border-2 border-[#07090c] px-3 py-1.5" style={{ background: "#2a0806", boxShadow: "inset 0 0 0 1px #7a1a14" }}>
+        <span className="font-pixel text-[9px] tracking-widest text-[#8f9aa6]">OPENS IN </span>
+        <span className="font-pixel text-[13px] tracking-wider text-[#ff3b2f]" style={{ textShadow: "1px 1px 0 #07090c" }}>
+          {opensIn}
+        </span>
+      </div>
     </div>
   );
 }

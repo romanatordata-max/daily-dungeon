@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { CLASSES, CLASS_ORDER } from "../game/content";
 import { relicFor } from "../game/lore";
+import { relicOf } from "../game/engine";
+import { gauntletWins } from "../game/history";
 import { prettyDate } from "../game/rng";
 import type { Trophy } from "../game/trophies";
 import type { ClassId } from "../game/types";
@@ -15,6 +17,7 @@ const PER_ROW = 4;
 export function TrophyCase({ trophies, onBack }: { trophies: Trophy[]; onBack: () => void }) {
   const [open, setOpen] = useState<Trophy | null>(null);
   const total = trophies.length;
+  const gWins = gauntletWins();
 
   return (
     <div className="relative min-h-full overflow-y-auto bg-void dd-scroll dd-grain">
@@ -46,7 +49,41 @@ export function TrophyCase({ trophies, onBack }: { trophies: Trophy[]; onBack: (
           </div>
         </header>
 
-        <div className="mt-5 space-y-3">
+        {/* the Gauntlet shelf: Sundays survived */}
+        <PixPanel scale={2} className="dd-rise mt-5" style={{ animationDelay: "60ms", filter: "drop-shadow(0 0 10px rgba(232,56,47,0.25)) drop-shadow(0 3px 0 rgba(0,0,0,0.6))" }}>
+          <div className="flex items-center justify-between px-1">
+            <PixTitle color="#ff5a4a">
+              <span className="text-[13px]">THE GAUNTLET</span>
+            </PixTitle>
+            <span className="font-pixel text-[9px] tracking-widest text-[#ff8b7d]">
+              {gWins.length} SURVIVED
+            </span>
+          </div>
+          {gWins.length ? (
+            <div className="mt-2 flex flex-wrap items-end justify-center gap-3 border-t-2 border-[#3a1210] px-1 pb-1 pt-2">
+              {gWins.map((g) => {
+                const r = relicOf({ dateKey: g.date, mode: "gauntlet" });
+                return (
+                  <div key={g.date} className="flex w-[68px] flex-col items-center text-center" title={`${r.name} · ${prettyDate(g.date)}`}>
+                    <div style={{ filter: "drop-shadow(0 0 8px rgba(232,56,47,0.45))" }}>
+                      <RelicSprite relic={r} size={52} />
+                    </div>
+                    <span className="mt-1 font-pixel text-[7px] leading-tight tracking-wider text-[#c8ced4]">{r.name.toUpperCase()}</span>
+                    <span className="mt-0.5 font-mono text-[8.5px] text-[#8f9aa6]">
+                      {CLASSES[g.cls as ClassId]?.name ?? ""} · {g.turns}t
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <p className="mt-1.5 px-1 pb-1 font-mono text-[10.5px] leading-snug text-[#8f9aa6]">
+              {rich("Every *Sunday* the deep doors open. The ~rarest relics~ wait behind them. None survived yet.", HI.bone)}
+            </p>
+          )}
+        </PixPanel>
+
+        <div className="mt-3 space-y-3">
           {CLASS_ORDER.map((cid: ClassId, i) => {
             const cls = CLASSES[cid];
             const list = trophies.filter((t) => t.cls === cid).sort((a, b) => (a.date < b.date ? -1 : 1));

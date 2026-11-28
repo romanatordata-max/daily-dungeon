@@ -3,7 +3,7 @@ import { TUNING } from "./tuning";
 import { CLASSES, DIRS, ENEMIES, ITEMS, ITEM_LIST } from "./content";
 import { bfs, generateMaze, idx, type MazeResult } from "./maze";
 import { RNG, dayNumber } from "./rng";
-import { BARGAINS, BARGAIN_IDS, MODS, gauntletRelicKey, modFor, weekIndex, type BargainId, type ModId } from "./weekly";
+import { BARGAINS, BARGAIN_IDS, MODS, activeMod, gauntletRelicKey, weekIndex, type BargainId, type ModId } from "./weekly";
 import {
   TILE,
   type Awareness,
@@ -87,8 +87,8 @@ export interface GameState {
   maw: { said: Partial<Record<MawMoment, number>>; lastTaunt: number; caption: { id: number; text: string } | null };
   /** The daily run, or the Sunday Gauntlet. */
   mode: GameMode;
-  /** This week's modifier. */
-  mod: ModId;
+  /** The week's modifier, on the one or two days it strikes (never in the Gauntlet). */
+  mod: ModId | null;
   /** A shrine to Old Maw: two bargains, each a gift with a price. One use. */
   shrine: { x: number; z: number; offers: BargainId[]; used: boolean } | null;
   openShrine: boolean;
@@ -261,7 +261,7 @@ function buildGame(dateKey: string, cls: ClassId | undefined, mode: GameMode): G
     explored: 0,
     maw: { said: {}, lastTaunt: 0, caption: null },
     mode,
-    mod: modFor(dateKey).id,
+    mod: mode === "daily" ? activeMod(dateKey)?.id ?? null : null,
     shrine: null,
     openShrine: false,
     lever: null,
@@ -450,7 +450,7 @@ function buildGame(dateKey: string, cls: ClassId | undefined, mode: GameMode): G
   s.items[1] = { uid: nid(), id: STARTING_KIT[classId] };
 
   pushLog(s, mode === "gauntlet" ? `The Gauntlet. Deeper, meaner, and only today.` : `You drop off the ladder into the dark.`, "plain");
-  pushLog(s, `This week: ${MODS[mod].name}.`, "arcane");
+  if (mod) pushLog(s, `Today: ${MODS[mod].name}.`, "arcane");
   pushLog(s, `It waits below: ${relicOf(s).name}.`, "gold");
   pushLog(s, `Find it. Then run.`, "gold");
   reveal(s);
