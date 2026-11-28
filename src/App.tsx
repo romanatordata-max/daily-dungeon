@@ -4,11 +4,29 @@ import { GameView } from "./components/GameView";
 import { Hero } from "./components/Hero";
 import { Title } from "./components/Title";
 import { TrophyCase } from "./components/TrophyCase";
-import { classFor, type GameMode, type GameState } from "./game/engine";
+import { THEME_IDS, carryOf, classFor, type GameMode, type GameState, type ThemeId } from "./game/engine";
+import { ClassPick, FloorCleared, RunOver, RunTitle, saveBest, type RunState } from "./components/RunScreens";
 import { todayKey } from "./game/rng";
 import { hasTrophy, loadTrophies, saveTrophy, type Trophy } from "./game/trophies";
 
-type Screen = "title" | "hero" | "play" | "trophies";
+type Screen = "title" | "hero" | "play" | "trophies" | "pick" | "between" | "over";
+
+/** Preview build: endless runs instead of the daily. */
+const ENDLESS = true;
+
+function randomDateKey(): string {
+  const day = Date.UTC(2027, 0, 1) / 86400000 + Math.floor(Math.random() * 3600);
+  return new Date(day * 86400000).toISOString().slice(0, 10);
+}
+
+function drawTheme(bag: ThemeId[], avoid?: ThemeId): { theme: ThemeId; bag: ThemeId[] } {
+  let b = bag.length ? bag.slice() : [...THEME_IDS].sort(() => Math.random() - 0.5);
+  // never the same theme twice in a row across a refill
+  if (avoid && b[b.length - 1] === avoid && b.length > 1) [b[0], b[b.length - 1]] = [b[b.length - 1], b[0]];
+  const theme = b.pop()!;
+  if (!b.length) b = [];
+  return { theme, bag: b };
+}
 
 /** Menu → labyrinth: a slow fade to black, then a slow fade up into the game. */
 const FADE_OUT_MS = 1400;
@@ -31,7 +49,10 @@ export default function App() {
   const [screen, setScreen] = useState<Screen>("title");
   const [dateKey, setDateKey] = useState<string>(initialDate);
   const [runId, setRunId] = useState(0);
-  const [mode, setMode] = useState<GameMode>("daily");
+  const [mode, setMode] = useState<GameMode>(ENDLESS ? "endless" : "daily");
+  const [run, setRun] = useState<RunState | null>(null);
+  const [nextTheme, setNextTheme] = useState<ThemeId>("ossuary");
+  const [over, setOver] = useState<{ cause: string; record: boolean } | null>(null);
   const [trophies, setTrophies] = useState<Trophy[]>([]);
   const [soundOn, setSoundOn] = useState(true);
   const [dark, setDark] = useState(false);
@@ -61,7 +82,67 @@ export default function App() {
     };
   }, []);
 
-  const cls = useMemo(() => classFor(dateKey, mode), [dateKey, mode]);
+  const cls = useMemo(() => (run ? run.cls : classFor(dateKey, mode === "endless" ? "daily" : mode)), [dateKey, mode, run]);
+
+  /** Fade to black, swap the screen, fade back up. */
+  const fadeTo = useCallback((fn: () => void) => {
+    setFadeMs(FADE_OUT_MS * 0.6);
+    setDark(true);
+    window.setTimeout(() => {
+      fn();
+      window.setTimeout(() => {
+        setFadeMs(FADE_IN_MS * 0.7);
+        setDark(false);
+      }, HOLD_MS);
+    }, FADE_OUT_MS * 0.6);
+  }, []);
+
+  const beginRun = useCallback(
+    (c: GameState["cls"]) => {
+      sfx.init();
+      sfx.play("ui");
+      const { theme, bag } = drawTheme([]);
+      setMode("endless");
+      fadeTo(() => {
+        setRun({ seed: Math.random().toString(36).slice(2, 10), cls: c, floor: 1, theme, bag, dateKey: randomDateKey(), carry: null, relics: [], kills: 0, turns: 0 });
+        setRunId((n) => n + 1);
+        setScreen("play");
+      });
+    },
+    [fadeTo]
+  );
+
+  const floorDone = useCallback(
+    (s: GameState) => {
+      if (!run) return;
+      const r: RunState = { ...run, kills: run.kills + s.stats.kills, turns: run.turns + s.turn };
+      if (s.status === "won") {
+        r.carry = carryOf(s);
+        r.relics = [...run.relics, run.dateKey];
+        const nx = drawTheme(run.bag, run.theme);
+        setNextTheme(nx.theme);
+        r.bag = nx.bag;
+        setRun(r);
+        fadeTo(() => setScreen("between"));
+      } else {
+        const record = saveBest(run.floor, run.cls);
+        setRun(r);
+        setOver({ cause: s.cause || "The dark took you.", record });
+        fadeTo(() => setScreen("over"));
+      }
+    },
+    [run, fadeTo]
+  );
+
+  const descend = useCallback(() => {
+    if (!run) return;
+    sfx.play("ui");
+    fadeTo(() => {
+      setRun({ ...run, floor: run.floor + 1, theme: nextTheme, dateKey: randomDateKey() });
+      setRunId((n) => n + 1);
+      setScreen("play");
+    });
+  }, [run, nextTheme, fadeTo]);
   const wonToday = useMemo(() => trophies.some((t) => t.date === dateKey) || hasTrophy(dateKey), [trophies, dateKey]);
 
   const start = useCallback(() => {
@@ -100,7 +181,34 @@ export default function App() {
 
   return (
     <div className="h-full w-full overflow-hidden bg-void text-bone">
-      {screen === "title" && (
+      {ENDLESS && screen === "title" && (
+        <div className="h-full overflow-y-auto dd-scroll">
+          <RunTitle
+            onBegin={() => {
+              sfx.init();
+              sfx.play("ui");
+              setScreen("pick");
+            }}
+          />
+        </div>
+      )}
+      {screen === "pick" && (
+        <div className="h-full overflow-y-auto dd-scroll">
+          <ClassPick onPick={beginRun} onBack={() => setScreen("title")} />
+        </div>
+      )}
+      {screen === "between" && run && (
+        <div className="h-full overflow-y-auto dd-scroll">
+          <FloorCleared run={run} next={nextTheme} onDescend={descend} />
+        </div>
+      )}
+      {screen === "over" && run && over && (
+        <div className="h-full overflow-y-auto dd-scroll">
+          <RunOver run={run} cause={over.cause} record={over.record} onAgain={() => setScreen("pick")} onTitle={() => setScreen("title")} />
+        </div>
+      )}
+
+      {!ENDLESS && screen === "title" && (
         <div className="h-full overflow-y-auto dd-scroll">
           <Title
             dateKey={dateKey}
@@ -139,8 +247,10 @@ export default function App() {
       {screen === "play" && (
         <GameView
           key={`${mode}-${dateKey}-${runId}`}
-          dateKey={dateKey}
+          dateKey={mode === "endless" && run ? run.dateKey : dateKey}
           mode={mode}
+          endless={mode === "endless" && run ? { seed: run.seed, floor: run.floor, theme: run.theme, carry: run.carry } : undefined}
+          onFloorDone={floorDone}
           cls={cls}
           runId={runId}
           onTitle={() => setScreen("title")}

@@ -85,8 +85,12 @@ export interface GameState {
   explored: number;
   /** Old Maw: how often each moment has been voiced, and the latest big line for the screen. */
   maw: { said: Partial<Record<MawMoment, number>>; lastTaunt: number; caption: { id: number; text: string } | null };
-  /** The daily run, or the Sunday Gauntlet. */
+  /** The daily run, the Sunday Gauntlet, or an endless run. */
   mode: GameMode;
+  /** Endless runs: which floor, its theme, and how much tougher things are down here. */
+  floor: number;
+  theme: ThemeId | null;
+  floorTier: number;
   /** The week's modifier, on the one or two days it strikes (never in the Gauntlet). */
   mod: ModId | null;
   /** A shrine to Old Maw: two bargains, each a gift with a price. One use. */
@@ -97,7 +101,108 @@ export interface GameState {
   vault: { x: number; z: number } | null;
 }
 
-export type GameMode = "daily" | "gauntlet";
+export type GameMode = "daily" | "gauntlet" | "endless";
+
+// ---------------------------------------------------------------- endless runs (preview)
+// Floors back to back. Each floor is a fresh random maze with a theme drawn from a shuffled bag;
+// what you carry (health, level, upgrades, pack) goes down with you. The run ends when you die.
+
+export type ThemeId = "ossuary" | "warrens" | "holds" | "drowned";
+
+export const THEMES: Record<ThemeId, { name: string; line: string; plan: { kind: EnemyKind; min: number; count: number }[]; traps: number; chests: number }> = {
+  ossuary: {
+    name: "The Ossuary",
+    line: "Bones stacked to the ceiling. Some of them are listening.",
+    plan: [
+      { kind: "rat", min: 4, count: 1 },
+      { kind: "bat", min: 6, count: 1 },
+      { kind: "skeleton", min: 7, count: 3 },
+    ],
+    traps: 0,
+    chests: 0,
+  },
+  warrens: {
+    name: "The Warrens",
+    line: "Something breeds down here. Lots of something.",
+    plan: [
+      { kind: "rat", min: 4, count: 4 },
+      { kind: "bat", min: 5, count: 3 },
+      { kind: "goblin", min: 10, count: 1 },
+    ],
+    traps: 0,
+    chests: 1,
+  },
+  holds: {
+    name: "The Goblin Holds",
+    line: "Torches, snoring, and the smell of stolen food.",
+    plan: [
+      { kind: "rat", min: 4, count: 1 },
+      { kind: "goblin", min: 6, count: 4 },
+      { kind: "skeleton", min: 12, count: 1 },
+    ],
+    traps: 1,
+    chests: 1,
+  },
+  drowned: {
+    name: "The Drowned Halls",
+    line: "Water to the ankle. The floor is lying to you.",
+    plan: [
+      { kind: "rat", min: 4, count: 2 },
+      { kind: "bat", min: 6, count: 2 },
+      { kind: "goblin", min: 8, count: 1 },
+      { kind: "skeleton", min: 11, count: 1 },
+    ],
+    traps: 3,
+    chests: 0,
+  },
+};
+export const THEME_IDS = Object.keys(THEMES) as ThemeId[];
+
+/** What goes down the hole with you. */
+export interface RunCarry {
+  hp: number;
+  maxHp: number;
+  dmg: number;
+  reach: number;
+  lantern: number;
+  level: number;
+  xp: number;
+  items: (HeldItem | null)[];
+}
+
+export interface EndlessOpts {
+  seed: string;
+  floor: number;
+  theme: ThemeId;
+  carry: RunCarry | null;
+}
+
+export function carryOf(s: GameState): RunCarry {
+  const p = s.player;
+  return { hp: p.hp, maxHp: p.maxHp, dmg: p.dmg, reach: p.reach, lantern: p.lantern, level: p.level, xp: p.xp, items: s.items.map((i) => (i ? { ...i } : null)) };
+}
+
+/** Bigger, meaner floors the deeper you go. */
+function floorPatch(floor: number, theme: ThemeId): Partial<typeof TUNING> {
+  const f = Math.max(1, floor);
+  const size = Math.min(27, 19 + 2 * Math.floor((f - 1) / 2));
+  const k = (size - 19) / 2; // 0, 1, 2, ...
+  const th = THEMES[theme];
+  const grow = 1 + (f - 1) * 0.12;
+  return {
+    mazeSize: size,
+    rooms: 3 + Math.min(3, k),
+    loops: 10 + k * 2,
+    routeMin: 22 + k * 4,
+    routeMax: 34 + k * 6,
+    traps: Math.min(12, 3 + Math.floor(f / 3) + th.traps),
+    chests: Math.min(6, 3 + Math.floor(f / 3) + th.chests),
+    routeEncounters: Math.min(9, 5 + Math.floor(f / 2)),
+    spawnPlan: th.plan.map((p) => ({ ...p, count: Math.max(1, Math.round(p.count * grow)) })),
+    guardianHp: 26 + f * 4,
+    guardianDmg: 3 + Math.floor(f / 3),
+  };
+}
 
 /** The relic this run is after (the Gauntlet has its own). */
 export function relicOf(s: { dateKey: string; mode?: GameMode }): ReturnType<typeof relicFor> {
@@ -186,13 +291,43 @@ export function hasLOS(s: GameState, x0: number, z0: number, x1: number, z1: num
 
 const STARTING_KIT: Record<ClassId, ItemId> = { warrior: "ward", rogue: "smoke", wizard: "ember", explorer: "ashward" };
 
-export function createGame(dateKey: string, cls?: ClassId, mode: GameMode = "daily"): GameState {
+export function createGame(dateKey: string, cls?: ClassId, mode: GameMode = "daily", endless?: EndlessOpts): GameState {
   if (mode === "gauntlet") return withTuning(GAUNTLET, () => buildGame(dateKey, cls ?? classFor(dateKey, mode), mode));
+  if (mode === "endless" && endless) {
+    const s = withTuning(floorPatch(endless.floor, endless.theme), () => buildGame(dateKey, cls, mode, `endless::${endless.seed}::${endless.floor}`));
+    s.floor = endless.floor;
+    s.theme = endless.theme;
+    s.floorTier = Math.floor((endless.floor - 1) / 3);
+    // deeper floors breed tougher things
+    for (const e of s.enemies) {
+      if (e.kind === "guardian") continue;
+      e.hp = e.maxHp = e.maxHp + s.floorTier * 3;
+      e.dmg += Math.floor(s.floorTier / 2);
+      e.tier = s.floorTier;
+    }
+    const c = endless.carry;
+    if (c) {
+      const p = s.player;
+      p.maxHp = c.maxHp;
+      p.hp = Math.min(c.maxHp, c.hp + Math.ceil(c.maxHp * 0.5)); // a breather on the way down
+      p.dmg = c.dmg;
+      p.reach = c.reach;
+      p.lantern = c.lantern;
+      p.level = c.level;
+      p.xp = c.xp;
+      s.items = c.items.map((i) => (i ? { ...i } : null));
+    }
+    s.log.length = 0;
+    pushLog(s, endless.floor === 1 ? `You drop into the dark.` : `You drop down the shaft. Floor ${endless.floor}.`, "plain");
+    pushLog(s, `${THEMES[endless.theme].name}. ${THEMES[endless.theme].line}`, "arcane");
+    pushLog(s, `Take the relic, then reach the rope. It leads further down.`, "gold");
+    return s;
+  }
   return buildGame(dateKey, cls, mode);
 }
 
-function buildGame(dateKey: string, cls: ClassId | undefined, mode: GameMode): GameState {
-  const seedKey = mode === "gauntlet" ? `gauntlet::${dateKey}` : dateKey;
+function buildGame(dateKey: string, cls: ClassId | undefined, mode: GameMode, seedOverride?: string): GameState {
+  const seedKey = seedOverride ?? (mode === "gauntlet" ? `gauntlet::${dateKey}` : dateKey);
   const maze = generateMaze(seedKey);
   const rng = new RNG(`run::${seedKey}`);
   const classId = cls ?? classForDate(dateKey);
@@ -261,6 +396,9 @@ function buildGame(dateKey: string, cls: ClassId | undefined, mode: GameMode): G
     explored: 0,
     maw: { said: {}, lastTaunt: 0, caption: null },
     mode,
+    floor: 1,
+    theme: null,
+    floorTier: 0,
     mod: mode === "daily" ? activeMod(dateKey)?.id ?? null : null,
     shrine: null,
     openShrine: false,
@@ -625,7 +763,7 @@ export function movePlayer(s: GameState, kind: MoveKind): boolean {
       s.player.z = nz;
       s.status = "won";
       s.cause = "You came back up with it.";
-      pushLog(s, `Daylight. The relic is yours.`, "gold");
+      pushLog(s, s.mode === "endless" ? `You grab the rope. The shaft goes down, not up.` : `Daylight. The relic is yours.`, "gold");
       maw(s, "win");
       return true;
     }
@@ -809,7 +947,8 @@ function spawnKeeper(s: GameState) {
   const pool = onRoute.length ? onRoute : cands;
   const i = pool[s.rng.int(pool.length)];
   const k = makeEnemy("keeper", i % s.w, (i / s.w) | 0, 0, "ascent");
-  k.hp = k.maxHp = TUNING.keeperHp;
+  k.hp = k.maxHp = TUNING.keeperHp + s.floorTier * 3;
+  k.dmg += Math.floor(s.floorTier / 2);
   k.awake = true;
   s.enemies.push(k);
   pushLog(s, `Near the ladder, something stands up that wasn't there before.`, "bad");
@@ -859,7 +998,7 @@ function spawnAscentWave(s: GameState, count: number) {
     if (enemyAt(s, x, z) || (x === s.player.x && z === s.player.z)) continue;
     if (!passable(s.tiles[pi])) continue;
     // tougher the closer to the stair: the Maw guards its door
-    const tier = TUNING.waveTier + (s.maze.distFromEntrance[pi] < path.length / 3 ? 1 : 0);
+    const tier = TUNING.waveTier + s.floorTier + (s.maze.distFromEntrance[pi] < path.length / 3 ? 1 : 0);
     const kind = kinds[s.waves % kinds.length];
     s.waves++;
     const e = makeEnemy(kind, x, z, tier, "ascent");

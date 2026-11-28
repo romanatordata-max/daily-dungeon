@@ -1,0 +1,312 @@
+// Endless runs (preview): the title, the character pick, the breather between floors, and the end of the run.
+import { CLASSES, CLASS_ORDER, ITEMS } from "../game/content";
+import { THEMES, relicOf, type RunCarry, type ThemeId } from "../game/engine";
+import type { ClassId } from "../game/types";
+import { EmberField } from "./Atmosphere";
+import { Logo } from "./Logo";
+import { HI, ITEM_ICONS, PixIcon, PixPanel, PixSlot, PixTitle, WEAPON_ICONS, rich } from "./pix";
+import { RelicSprite } from "./RelicArt";
+
+export interface RunState {
+  seed: string;
+  cls: ClassId;
+  floor: number;
+  theme: ThemeId;
+  bag: ThemeId[];
+  /** One pseudo date per floor, which picks that floor's relic. */
+  dateKey: string;
+  carry: RunCarry | null;
+  relics: string[];
+  kills: number;
+  turns: number;
+}
+
+const BEST = "oldmaw.endless.best.v1";
+
+export function loadBest(): { floor: number; cls: ClassId } | null {
+  try {
+    return JSON.parse(localStorage.getItem(BEST) || "null");
+  } catch {
+    return null;
+  }
+}
+
+/** Save the deepest floor reached. Returns true for a new record. */
+export function saveBest(floor: number, cls: ClassId): boolean {
+  const b = loadBest();
+  if (b && b.floor >= floor) return false;
+  try {
+    localStorage.setItem(BEST, JSON.stringify({ floor, cls }));
+  } catch {
+    /* fine */
+  }
+  return true;
+}
+
+function Shell({ children, glow = "rgba(255,160,70,0.13)" }: { children: React.ReactNode; glow?: string }) {
+  return (
+    <div className="relative flex min-h-full flex-col overflow-hidden bg-void dd-grain">
+      <EmberField accent="#ffb457" density={30} />
+      <div className="pointer-events-none absolute inset-0" style={{ background: `radial-gradient(ellipse 80% 45% at 50% 25%, ${glow}, transparent 70%)` }} />
+      <div className="pointer-events-none absolute inset-0 dd-scan opacity-35" />
+      <div className="relative mx-auto flex w-full max-w-sm flex-1 flex-col px-5 pb-8 pt-10">{children}</div>
+    </div>
+  );
+}
+
+const bigBtn = "dd-descend relative flex w-full items-center justify-center overflow-hidden py-3.5";
+
+export function RunTitle({ onBegin }: { onBegin: () => void }) {
+  const best = loadBest();
+  return (
+    <Shell>
+      <div className="dd-rise text-center">
+        <Logo className="mx-auto w-[250px] max-w-full" />
+        <p className="mt-5 font-mono text-[12.5px] leading-relaxed text-[#a9b4be]">
+          {rich("One _lantern_. One ^relic^ a floor.")}
+          <br />
+          {rich("How *deep* can you go?", HI.bone)}
+        </p>
+        <span className="mt-3 inline-block border-2 border-[#07090c] bg-[#2a2116] px-2 py-0.5" style={{ boxShadow: "inset 0 0 0 1px #c9922e" }}>
+          <PixTitle color={HI.amber}>
+            <span className="text-[8px] tracking-[0.25em]">ENDLESS · PREVIEW BUILD</span>
+          </PixTitle>
+        </span>
+      </div>
+
+      <div className="dd-rise flex flex-1 flex-col items-center justify-center py-6 text-center" style={{ animationDelay: "120ms" }}>
+        <PixTitle color="#8f9aa6">
+          <span className="text-[9px] tracking-[0.3em]">DEEPEST YOU HAVE BEEN</span>
+        </PixTitle>
+        <p className="mt-2 font-display text-[40px] leading-none" style={{ color: best ? HI.gold : "#4a545c", textShadow: "3px 3px 0 #07090c" }}>
+          {best ? `FLOOR ${best.floor}` : "—"}
+        </p>
+        {best && <p className="mt-1.5 font-mono text-[10.5px] text-[#8f9aa6]">as the {CLASSES[best.cls].name}</p>}
+      </div>
+
+      <div className="dd-rise space-y-2.5" style={{ animationDelay: "180ms" }}>
+        <button onClick={onBegin} className={bigBtn}>
+          <span className="relative font-pixel text-[20px] tracking-[0.18em] text-[#ffb457]" style={{ textShadow: "2px 2px 0 #07090c" }}>
+            BEGIN A RUN
+          </span>
+        </button>
+        <p className="text-center font-mono text-[10px] leading-snug text-[#6b7683]">
+          {rich("Every floor is new. Take its ^relic^, reach the rope, drop deeper. What you carry comes with you. ~Die and it's over.~", HI.bone)}
+        </p>
+        <p className="pt-1 text-center font-mono text-[10px] text-[#6b7683]">
+          A game by{" "}
+          <a href="https://david-roman-portfolio.vercel.app" target="_blank" rel="noopener" className="text-[#c8ced4] underline decoration-[#4a545c] underline-offset-2">
+            David Roman
+          </a>
+        </p>
+      </div>
+    </Shell>
+  );
+}
+
+export function ClassPick({ onPick, onBack }: { onPick: (c: ClassId) => void; onBack: () => void }) {
+  return (
+    <Shell>
+      <button onClick={onBack} className="self-start">
+        <PixTitle color="#8f9aa6">
+          <span className="text-[9px]">◂ BACK</span>
+        </PixTitle>
+      </button>
+      <div className="mt-3 text-center">
+        <PixTitle color={HI.bone}>
+          <span className="text-[18px]">CHOOSE WHO GOES DOWN</span>
+        </PixTitle>
+      </div>
+      <div className="mt-4 space-y-2.5">
+        {CLASS_ORDER.map((c, i) => {
+          const d = CLASSES[c];
+          const [pName] = d.passive.split(" — ");
+          return (
+            <button key={c} onClick={() => onPick(c)} className="dd-rise block w-full text-left transition-transform active:translate-y-px" style={{ animationDelay: `${60 + i * 60}ms` }}>
+              <PixPanel scale={2} className="hover:brightness-125">
+                <div className="flex items-center gap-3 px-1">
+                  <PixSlot size={52} ring={d.accent}>
+                    <PixIcon rows={WEAPON_ICONS[c]} size={30} />
+                  </PixSlot>
+                  <div className="min-w-0 flex-1">
+                    <p className="flex items-baseline justify-between gap-2">
+                      <span className="font-display text-[16px] leading-none" style={{ color: d.accent, textShadow: "2px 2px 0 #07090c" }}>
+                        {d.name.toUpperCase()}
+                      </span>
+                      <span className="font-pixel text-[8px] tracking-wider text-[#8f9aa6]">
+                        <span style={{ color: HI.blood }}>{d.hp}</span> HP · <span style={{ color: d.accent }}>{d.dmg}</span> DMG
+                      </span>
+                    </p>
+                    <p className="mt-1 font-mono text-[10.5px] leading-snug text-[#a9b4be]">
+                      {d.ability} · {pName}
+                    </p>
+                    <p className="mt-0.5 font-lore text-[12.5px] italic leading-snug text-[#8f9aa6]">{d.blurb}</p>
+                  </div>
+                </div>
+              </PixPanel>
+            </button>
+          );
+        })}
+      </div>
+    </Shell>
+  );
+}
+
+function CarryPanel({ run }: { run: RunState }) {
+  const c = run.carry;
+  if (!c) return null;
+  const d = CLASSES[run.cls];
+  return (
+    <PixPanel scale={2} className="mt-4">
+      <div className="grid grid-cols-4 py-2 text-center">
+        {(
+          [
+            ["HEALTH", `${c.hp}/${c.maxHp}`, HI.blood],
+            ["DAMAGE", c.dmg, d.accent],
+            ["LEVEL", c.level, HI.gold],
+            ["LIGHT", c.lantern, HI.amber],
+          ] as const
+        ).map(([k, v, col], i) => (
+          <div key={k} className={`flex flex-col items-center justify-center gap-2 text-[7px] leading-none ${i ? "border-l-2 border-[#0b0d10]" : ""}`}>
+            <PixTitle color="#8f9aa6">
+              <span className="text-[7px]">{k}</span>
+            </PixTitle>
+            <p className="font-display text-[16px] leading-none" style={{ color: col, textShadow: "2px 2px 0 #07090c" }}>
+              {v}
+            </p>
+          </div>
+        ))}
+      </div>
+      <div className="flex items-center justify-center gap-2 border-t-2 border-[#0b0d10] py-2">
+        {c.items.map((it, i) => (
+          <PixSlot key={i} size={40} ring={it ? ITEMS[it.id].accent : undefined}>
+            {it ? <PixIcon rows={ITEM_ICONS[it.id]} size={22} /> : null}
+          </PixSlot>
+        ))}
+      </div>
+    </PixPanel>
+  );
+}
+
+function RelicRow({ keys }: { keys: string[] }) {
+  if (!keys.length) return <p className="mt-2 text-center font-mono text-[10.5px] text-[#6b7683]">No relics this run.</p>;
+  return (
+    <div className="mt-2 flex flex-wrap justify-center gap-2">
+      {keys.map((k, i) => (
+        <div key={k + i} title={relicOf({ dateKey: k, mode: "endless" }).name} className="flex flex-col items-center">
+          <RelicSprite relic={relicOf({ dateKey: k, mode: "endless" })} size={40} />
+          <span className="mt-0.5 font-pixel text-[7px] text-[#6b7683]">{i + 1}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** The breather between floors: what you found, what you carry, and the way down. */
+export function FloorCleared({ run, next, onDescend }: { run: RunState; next: ThemeId; onDescend: () => void }) {
+  const got = relicOf({ dateKey: run.relics[run.relics.length - 1], mode: "endless" });
+  const healed = run.carry ? Math.ceil(run.carry.maxHp * 0.5) : 0;
+  return (
+    <Shell>
+      <div className="dd-pop text-center">
+        <PixTitle color="#8f9aa6">
+          <span className="text-[9px] tracking-[0.3em]">FLOOR {run.floor} · {THEMES[run.theme].name.toUpperCase()}</span>
+        </PixTitle>
+        <h2 className="mt-2 font-display text-[32px] leading-none" style={{ color: HI.gold, textShadow: "3px 3px 0 #07090c" }}>
+          CLEARED
+        </h2>
+        <div className="mt-4 flex justify-center" style={{ filter: "drop-shadow(0 0 16px rgba(255,201,77,0.45))" }}>
+          <RelicSprite relic={got} size={84} />
+        </div>
+        <p className="mt-2 font-mono text-[11.5px] text-[#c8ced4]">
+          {rich(`You took ^${got.name}^.`)}
+        </p>
+      </div>
+
+      <CarryPanel run={run} />
+      <p className="mt-2 text-center font-mono text-[10.5px] text-[#8f9aa6]">{rich(`You rest on the way down: ~${healed}~ health back.`)}</p>
+
+      <div className="mt-4">
+        <PixTitle color="#8f9aa6">
+          <span className="block text-center text-[8px] tracking-[0.25em]">RELICS THIS RUN</span>
+        </PixTitle>
+        <RelicRow keys={run.relics} />
+      </div>
+
+      <div className="mt-auto pt-6">
+        <p className="mb-2 text-center font-mono text-[10.5px] italic text-[#a9b4be]">
+          Below: <span style={{ color: HI.amber }}>{THEMES[next].name}</span>. {THEMES[next].line}
+        </p>
+        <button onClick={onDescend} className={bigBtn}>
+          <span className="relative font-pixel text-[18px] tracking-[0.18em] text-[#ffb457]" style={{ textShadow: "2px 2px 0 #07090c" }}>
+            DROP TO FLOOR {run.floor + 1}
+          </span>
+        </button>
+      </div>
+    </Shell>
+  );
+}
+
+/** The run is over. */
+export function RunOver({ run, cause, record, onAgain, onTitle }: { run: RunState; cause: string; record: boolean; onAgain: () => void; onTitle: () => void }) {
+  const d = CLASSES[run.cls];
+  return (
+    <Shell glow="rgba(232,56,47,0.14)">
+      <div className="dd-pop text-center">
+        <PixTitle color="#8f9aa6">
+          <span className="text-[9px] tracking-[0.3em]">THE {d.name.toUpperCase()} FELL ON</span>
+        </PixTitle>
+        <h2 className="mt-2 font-display text-[40px] leading-none" style={{ color: "#e8382f", textShadow: "3px 3px 0 #07090c" }}>
+          FLOOR {run.floor}
+        </h2>
+        <p className="mt-2 font-mono text-[11px] text-[#c8ced4]">{cause}</p>
+        {record && (
+          <span className="mt-3 inline-block border-2 border-[#07090c] bg-[#2a2116] px-2.5 py-1" style={{ boxShadow: "inset 0 2px 0 #c9922e" }}>
+            <PixTitle color={HI.gold}>
+              <span className="text-[9px]">NEW DEEPEST RUN</span>
+            </PixTitle>
+          </span>
+        )}
+      </div>
+
+      <PixPanel scale={2} className="mt-5">
+        <div className="grid grid-cols-3 py-2 text-center">
+          {(
+            [
+              ["FLOORS", run.floor - 1, HI.gold],
+              ["KILLS", run.kills, "#ff8b7d"],
+              ["TURNS", run.turns, HI.bone],
+            ] as const
+          ).map(([k, v, col], i) => (
+            <div key={k} className={`flex flex-col items-center justify-center gap-2 text-[7px] leading-none ${i ? "border-l-2 border-[#0b0d10]" : ""}`}>
+              <PixTitle color="#8f9aa6">
+                <span className="text-[7px]">{k}</span>
+              </PixTitle>
+              <p className="font-display text-[16px] leading-none" style={{ color: col, textShadow: "2px 2px 0 #07090c" }}>
+                {v}
+              </p>
+            </div>
+          ))}
+        </div>
+      </PixPanel>
+
+      <div className="mt-4">
+        <PixTitle color="#8f9aa6">
+          <span className="block text-center text-[8px] tracking-[0.25em]">RELICS YOU CARRIED</span>
+        </PixTitle>
+        <RelicRow keys={run.relics} />
+      </div>
+
+      <div className="mt-auto space-y-2 pt-6">
+        <button onClick={onAgain} className={bigBtn}>
+          <span className="relative font-pixel text-[18px] tracking-[0.18em] text-[#ffb457]" style={{ textShadow: "2px 2px 0 #07090c" }}>
+            NEW RUN
+          </span>
+        </button>
+        <button onClick={onTitle} className="dd-pixbtn w-full py-3 font-pixel text-[10px] tracking-widest text-bone">
+          MENU
+        </button>
+      </div>
+    </Shell>
+  );
+}

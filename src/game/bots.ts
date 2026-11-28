@@ -159,7 +159,7 @@ export interface Result {
 
 export let TRACE: ((s: GameState, note: string) => void) | null = null;
 export function setTrace(f: typeof TRACE) { TRACE = f; }
-export function play(date: string, bot: Bot, seed?: number, mode: GameMode = "daily"): Result {
+export function play(date: string, bot: Bot, seed?: number, mode: GameMode = "daily", prebuilt?: GameState): Result {
   if (seed === undefined) {
     ORDER = [0, 1, 2, 3];
     HEAL_AT = 0.4;
@@ -174,7 +174,7 @@ export function play(date: string, bot: Bot, seed?: number, mode: GameMode = "da
     }
     HEAL_AT = 0.3 + r() * 0.25;
   }
-  const s = createGame(date, undefined, mode);
+  const s = prebuilt ?? createGame(date, undefined, mode);
   const relicI = idx(s, s.maze.relic.x, s.maze.relic.z);
   const entI = s.tiles.findIndex((t) => t === TILE.ENTRANCE);
   let descentTurns = 0;

@@ -16,6 +16,8 @@ import {
   waitTurn,
   type GameState,
   type GameMode,
+  type EndlessOpts,
+  THEMES,
   type MoveKind,
   nextLevelXp,
 } from "../game/engine";
@@ -82,6 +84,8 @@ export function GameView({
   cls,
   runId,
   mode = "daily",
+  endless,
+  onFloorDone,
   onTitle,
   onTrophies,
   onVictory,
@@ -92,6 +96,9 @@ export function GameView({
   cls: ClassId;
   runId: number;
   mode?: GameMode;
+  endless?: EndlessOpts;
+  /** Endless runs: called once the floor is over (won = down the shaft, lost = the run ends). */
+  onFloorDone?: (s: GameState) => void;
   onTitle: () => void;
   onTrophies: () => void;
   onVictory: (s: GameState) => void;
@@ -101,7 +108,7 @@ export function GameView({
   const [, force] = useReducer((n: number) => n + 1, 0);
   const gameRef = useRef<GameState | null>(null);
   if (!gameRef.current || gameRef.current.dateKey !== dateKey || (gameRef.current as GameState & { _run?: number })._run !== runId) {
-    const g = createGame(dateKey, cls, mode) as GameState & { _run?: number };
+    const g = createGame(dateKey, cls, mode, endless) as GameState & { _run?: number };
     g._run = runId;
     gameRef.current = g;
   }
@@ -524,6 +531,13 @@ export function GameView({
 
   // Proficiency: awarded once when a run ends (only the first attempt of a day earns).
   useEffect(() => {
+    if (s.status !== "playing" && s.mode === "endless") {
+      if (!reported.current) {
+        reported.current = true;
+        window.setTimeout(() => onFloorDone?.(s), s.status === "won" ? 900 : 1600);
+      }
+      return;
+    }
     if (s.status !== "playing" && !prof) {
       const rk = runKey(s.dateKey, s.mode);
       recordRun({ date: rk, cls: s.cls, won: s.status === "won", turns: s.turn });
@@ -691,7 +705,7 @@ export function GameView({
         <div className="mt-2 flex items-center gap-2">
           <div className="inline-flex items-center gap-2 border-2 border-[#07090c] bg-[#1c2026] px-2 py-1" style={{ boxShadow: "inset 0 2px 0 #3a424b, inset 0 -2px 0 #0b0d10, 0 2px 0 rgba(0,0,0,0.6)" }}>
             <IconHourglass className="h-3.5 w-3.5 text-stonelit" />
-            <span className="font-pixel text-[10px] tracking-wider text-bone/85">TURN {s.turn}</span>
+            <span className="font-pixel text-[10px] tracking-wider text-bone/85">{s.mode === "endless" && <span style={{ color: "#ffb457" }}>FLOOR {s.floor} · </span>}TURN {s.turn}</span>
             {!firstAttempt.current && <span className="font-pixel text-[9px] tracking-widest text-[#ffb457]">· PRACTICE</span>}
             <span className="font-mono text-[10px] text-stone">·</span>
             <span className="font-mono text-[10px] text-stonelit">{s.phase === "descent" ? "descending" : "escaping"}</span>
@@ -726,7 +740,7 @@ export function GameView({
       {s.turn < 2 && !s.openChest && (
         <div className="pointer-events-none absolute inset-x-0 top-[36%] z-30 flex justify-center px-4">
           <PixPanel scale={2} className="dd-pop max-w-sm px-3 py-2 text-center">
-            <p className="font-display text-[16px] tracking-wide text-bone">The ladder is behind you.</p>
+            <p className="font-display text-[16px] tracking-wide text-bone">{s.mode === "endless" && s.theme ? `Floor ${s.floor}: ${THEMES[s.theme].name}` : "The ladder is behind you."}</p>
             {controls === "swipe" ? (
               <p className="mt-1 font-mono text-[11px] leading-relaxed text-stonelit">
                 <span className="text-bone/85">Swipe up</span> to walk · <span className="text-bone/85">left / right</span> to turn
@@ -945,7 +959,7 @@ export function GameView({
         </div>
       )}
 
-      {s.status !== "playing" && (
+      {s.status !== "playing" && s.mode !== "endless" && (
         <EndScreen
           s={s}
           prof={prof}
@@ -954,7 +968,7 @@ export function GameView({
             reported.current = false;
             firstAttempt.current = false;
             setProf(null);
-            const g = createGame(dateKey, cls, mode) as GameState & { _run?: number };
+            const g = createGame(dateKey, cls, mode, endless) as GameState & { _run?: number };
             g._run = runId;
             gameRef.current = g;
             dirAccum.current = g.player.dir;
