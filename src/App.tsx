@@ -9,6 +9,7 @@ import { ClassPick, FloorCleared, RunOver, RunTitle, saveBest, type RunState } f
 import { todayKey } from "./game/rng";
 import { hasTrophy, loadTrophies, saveTrophy, type Trophy } from "./game/trophies";
 import { dayResult } from "./game/history";
+import { awardRun, profForEndless, type ProfAward } from "./game/proficiency";
 
 type Screen = "title" | "hero" | "play" | "trophies" | "pick" | "between" | "over";
 
@@ -53,7 +54,7 @@ export default function App() {
   const [mode, setMode] = useState<GameMode>(ENDLESS ? "endless" : "daily");
   const [run, setRun] = useState<RunState | null>(null);
   const [nextTheme, setNextTheme] = useState<ThemeId>("ossuary");
-  const [over, setOver] = useState<{ cause: string; record: boolean } | null>(null);
+  const [over, setOver] = useState<{ cause: string; record: boolean; prof: ProfAward } | null>(null);
   const [choices, setChoices] = useState<RunUpgrade[]>([]);
   const [trophies, setTrophies] = useState<Trophy[]>([]);
   const [soundOn, setSoundOn] = useState(true);
@@ -129,8 +130,10 @@ export default function App() {
         fadeTo(() => setScreen("between"));
       } else {
         const record = saveBest(run.floor, run.cls);
+        const cleared = run.floor - 1;
+        const prof = awardRun(`E:${run.seed}`, run.cls, s.player.xp, false, profForEndless(cleared, s.player.xp));
         setRun(r);
-        setOver({ cause: s.cause || "The dark took you.", record });
+        setOver({ cause: s.cause || "The dark took you.", record, prof });
         fadeTo(() => setScreen("over"));
       }
     },
@@ -231,7 +234,7 @@ export default function App() {
       )}
       {screen === "over" && run && over && (
         <div className="h-full overflow-y-auto dd-scroll">
-          <RunOver run={run} cause={over.cause} record={over.record} onAgain={() => setScreen("pick")} onTitle={() => setScreen("title")} />
+          <RunOver run={run} cause={over.cause} record={over.record} prof={over.prof} onAgain={() => setScreen("pick")} onTitle={() => setScreen("title")} />
         </div>
       )}
 

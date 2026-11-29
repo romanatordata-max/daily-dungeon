@@ -8,6 +8,8 @@ import { Logo } from "./Logo";
 import { HI, ITEM_ICONS, PixIcon, PixPanel, PixSlot, PixTitle, WEAPON_ICONS, rich } from "./pix";
 import { RelicSprite } from "./RelicArt";
 import { GauntletEntry, HowToPlay, MenuBtn, Settings } from "./Title";
+import { ProfPanel } from "./EndScreen";
+import { PROF_MAX, levelFor, levelProgress, profXp, type ProfAward } from "../game/proficiency";
 import { IconTrophy } from "./Icons";
 
 export interface RunState {
@@ -183,6 +185,21 @@ export function ClassPick({ onPick, onBack }: { onPick: (c: ClassId) => void; on
                     <p className="mt-1 font-mono text-[10.5px] leading-snug text-[#a9b4be]">
                       {d.ability} · {pName}
                     </p>
+                    {(() => {
+                      const xp = profXp(c);
+                      const lv = levelFor(xp);
+                      return (
+                        <span className="mt-1.5 flex items-center gap-2">
+                          <span className="font-pixel text-[7px] tracking-widest text-[#8f9aa6]">PROF</span>
+                          <span className="font-display text-[12px] leading-none" style={{ color: d.accent }}>
+                            {lv}
+                          </span>
+                          <span className="h-[5px] flex-1 border border-[#07090c] bg-[#0b0d10]">
+                            <span className="block h-full" style={{ width: `${lv >= PROF_MAX ? 100 : Math.round(levelProgress(xp) * 100)}%`, background: d.accent }} />
+                          </span>
+                        </span>
+                      );
+                    })()}
                     <p className="mt-0.5 font-lore text-[12.5px] italic leading-snug text-[#8f9aa6]">{d.blurb}</p>
                   </div>
                 </div>
@@ -337,7 +354,7 @@ export function FloorCleared({ run, next, choices, onDescend }: { run: RunState;
 }
 
 /** The run is over. */
-export function RunOver({ run, cause, record, onAgain, onTitle }: { run: RunState; cause: string; record: boolean; onAgain: () => void; onTitle: () => void }) {
+export function RunOver({ run, cause, record, prof, onAgain, onTitle }: { run: RunState; cause: string; record: boolean; prof: ProfAward; onAgain: () => void; onTitle: () => void }) {
   const d = CLASSES[run.cls];
   return (
     <Shell glow="rgba(232,56,47,0.14)">
@@ -378,6 +395,11 @@ export function RunOver({ run, cause, record, onAgain, onTitle }: { run: RunStat
           ))}
         </div>
       </PixPanel>
+
+      <ProfPanel prof={prof} />
+      <p className="mt-1.5 text-center font-mono text-[10px] leading-snug text-[#6b7683]">
+        {rich("Endless runs earn *proficiency* by the floor. A *Daily Descent* or the ~Gauntlet~ pays far more in one go.", HI.bone)}
+      </p>
 
       <div className="mt-4">
         <PixTitle color="#8f9aa6">

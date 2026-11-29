@@ -9,6 +9,14 @@ export const PROF_MAX = PROF_LEVELS.length;
 
 /** Proficiency for a run: what you earned in XP, plus a bonus for getting out alive. */
 export const ESCAPE_BONUS = 30;
+
+/**
+ * Endless runs pay out much less per floor than a daily or Gauntlet run does in one go:
+ * a full daily escape (~50) is worth about five endless floors.
+ */
+export function profForEndless(floorsCleared: number, runXp: number): number {
+  return Math.round(floorsCleared * 9 + runXp * 0.1);
+}
 export function profForRun(runXp: number, won: boolean): number {
   return Math.round(runXp * 0.6) + (won ? ESCAPE_BONUS : 0);
 }
@@ -99,7 +107,7 @@ export interface ProfAward {
 }
 
 /** Award proficiency for a finished run. Only the first attempt on each date counts. */
-export function awardRun(date: string, cls: ClassId, runXp: number, won: boolean): ProfAward {
+export function awardRun(date: string, cls: ClassId, runXp: number, won: boolean, override?: number): ProfAward {
   const store = load();
   const before = store[cls] ?? 0;
   let days: string[] = [];
@@ -109,11 +117,11 @@ export function awardRun(date: string, cls: ClassId, runXp: number, won: boolean
     days = [];
   }
   const counted = !days.includes(date);
-  const gained = counted ? profForRun(runXp, won) : 0;
+  const gained = counted ? (override ?? profForRun(runXp, won)) : 0;
   const after = before + gained;
   if (counted) {
     store[cls] = after;
-    days.push(date);
+    if (!date.startsWith("E:")) days.push(date); // endless runs are each unique; only dates need remembering
     try {
       localStorage.setItem(KEY, JSON.stringify(store));
       localStorage.setItem(DAYS_KEY, JSON.stringify(days.slice(-400)));

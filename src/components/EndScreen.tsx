@@ -175,7 +175,7 @@ export function EndScreen({
 }
 
 /** Class proficiency earned by this run, with the bar filling up and any weapon it unlocked. */
-function ProfPanel({ prof }: { prof: ProfAward }) {
+export function ProfPanel({ prof }: { prof: ProfAward }) {
   const def = CLASSES[prof.cls];
   const [shown, setShown] = useState(prof.before);
   useEffect(() => {
