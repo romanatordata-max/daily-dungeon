@@ -188,6 +188,14 @@ export default function App() {
         <div className="h-full overflow-y-auto dd-scroll">
           <RunTitle
             dateKey={dateKey}
+            onTrophies={() => setScreen("trophies")}
+            trophyCount={trophies.length}
+            onDateChange={(k) => setDateKey(k)}
+            soundOn={soundOn}
+            onToggleSound={() => {
+              sfx.init();
+              setSoundOn((v) => !v);
+            }}
             dailyDone={!!dayResult(dateKey)}
             onBegin={() => {
               sfx.init();

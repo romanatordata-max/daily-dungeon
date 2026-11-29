@@ -7,7 +7,8 @@ import { EmberField } from "./Atmosphere";
 import { Logo } from "./Logo";
 import { HI, ITEM_ICONS, PixIcon, PixPanel, PixSlot, PixTitle, WEAPON_ICONS, rich } from "./pix";
 import { RelicSprite } from "./RelicArt";
-import { GauntletEntry } from "./Title";
+import { GauntletEntry, HowToPlay, MenuBtn, Settings } from "./Title";
+import { IconTrophy } from "./Icons";
 
 export interface RunState {
   seed: string;
@@ -58,8 +59,30 @@ function Shell({ children, glow = "rgba(255,160,70,0.13)" }: { children: React.R
 
 const bigBtn = "dd-descend relative flex w-full items-center justify-center overflow-hidden py-3.5";
 
-export function RunTitle({ onBegin, onDaily, onGauntlet, dateKey, dailyDone }: { onBegin: () => void; onDaily: () => void; onGauntlet: () => void; dateKey: string; dailyDone: boolean }) {
-  const best = loadBest();
+export function RunTitle({
+  onBegin,
+  onDaily,
+  onGauntlet,
+  onTrophies,
+  trophyCount,
+  dateKey,
+  dailyDone,
+  onDateChange,
+  soundOn,
+  onToggleSound,
+}: {
+  onBegin: () => void;
+  onDaily: () => void;
+  onGauntlet: () => void;
+  onTrophies: () => void;
+  trophyCount: number;
+  dateKey: string;
+  dailyDone: boolean;
+  onDateChange: (k: string) => void;
+  soundOn: boolean;
+  onToggleSound: () => void;
+}) {
+  const [card, setCard] = useState<null | "how" | "settings">(null);
   return (
     <Shell>
       <div className="dd-rise text-center">
@@ -76,15 +99,7 @@ export function RunTitle({ onBegin, onDaily, onGauntlet, dateKey, dailyDone }: {
         </span>
       </div>
 
-      <div className="dd-rise flex flex-1 flex-col items-center justify-center py-6 text-center" style={{ animationDelay: "120ms" }}>
-        <PixTitle color="#8f9aa6">
-          <span className="text-[9px] tracking-[0.3em]">DEEPEST YOU HAVE BEEN</span>
-        </PixTitle>
-        <p className="mt-2 font-display text-[40px] leading-none" style={{ color: best ? HI.gold : "#4a545c", textShadow: "3px 3px 0 #07090c" }}>
-          {best ? `FLOOR ${best.floor}` : "—"}
-        </p>
-        {best && <p className="mt-1.5 font-mono text-[10.5px] text-[#8f9aa6]">as the {CLASSES[best.cls].name}</p>}
-      </div>
+      <div className="flex-1 py-4" />
 
       <div className="dd-rise space-y-2.5" style={{ animationDelay: "180ms" }}>
         <button onClick={onBegin} className={bigBtn}>
@@ -99,6 +114,14 @@ export function RunTitle({ onBegin, onDaily, onGauntlet, dateKey, dailyDone }: {
           </span>
         </button>
         <GauntletEntry dateKey={dateKey} onGauntlet={onGauntlet} />
+        <MenuBtn onClick={onTrophies}>
+          <IconTrophy className="h-4 w-4 text-gold" /> TROPHY <span style={{ color: HI.gold }}>CABINET</span>
+          <span className="ml-1 border-2 border-[#07090c] bg-[#0b0d10] px-1.5 py-0.5 text-[9px] text-gold">{trophyCount}</span>
+        </MenuBtn>
+        <div className="grid grid-cols-2 gap-2.5">
+          <MenuBtn onClick={() => setCard("how")}>HOW TO PLAY</MenuBtn>
+          <MenuBtn onClick={() => setCard("settings")}>SETTINGS</MenuBtn>
+        </div>
         <p className="pt-1 text-center font-mono text-[10px] leading-snug text-[#6b7683]">
           {rich("Every floor is new. Take its ^relic^, reach the rope, drop deeper. What you carry comes with you. ~Die and it's over.~", HI.bone)}
         </p>
@@ -109,11 +132,22 @@ export function RunTitle({ onBegin, onDaily, onGauntlet, dateKey, dailyDone }: {
           </a>
         </p>
       </div>
+      {card && (
+        <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/80 p-3 backdrop-blur-[2px] sm:items-center" onClick={() => setCard(null)}>
+          <PixPanel scale={3} className="dd-pop max-h-[86vh] w-full max-w-sm overflow-y-auto px-2 py-1 dd-scroll" onClick={(e) => e.stopPropagation()}>
+            {card === "how" ? <HowToPlay /> : <Settings dateKey={dateKey} onDateChange={onDateChange} soundOn={soundOn} onToggleSound={onToggleSound} />}
+            <button onClick={() => setCard(null)} className="dd-pixbtn mt-5 w-full py-3 font-pixel text-[10px] tracking-widest text-bone">
+              {card === "how" ? "GOT IT" : "DONE"}
+            </button>
+          </PixPanel>
+        </div>
+      )}
     </Shell>
   );
 }
 
 export function ClassPick({ onPick, onBack }: { onPick: (c: ClassId) => void; onBack: () => void }) {
+  const best = loadBest();
   return (
     <Shell>
       <button onClick={onBack} className="self-start">
@@ -156,6 +190,15 @@ export function ClassPick({ onPick, onBack }: { onPick: (c: ClassId) => void; on
             </button>
           );
         })}
+      </div>
+      <div className="dd-rise mt-6 text-center" style={{ animationDelay: "320ms" }}>
+        <PixTitle color="#8f9aa6">
+          <span className="text-[9px] tracking-[0.3em]">DEEPEST YOU HAVE BEEN</span>
+        </PixTitle>
+        <p className="mt-2 font-display text-[32px] leading-none" style={{ color: best ? HI.gold : "#4a545c", textShadow: "3px 3px 0 #07090c" }}>
+          {best ? `FLOOR ${best.floor}` : "—"}
+        </p>
+        {best && <p className="mt-1.5 font-mono text-[10.5px] text-[#8f9aa6]">as the {CLASSES[best.cls].name}</p>}
       </div>
     </Shell>
   );

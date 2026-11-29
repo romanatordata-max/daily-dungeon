@@ -243,7 +243,7 @@ export function TurnChoice({ onPick }: { onPick: (m: TurnMode) => void }) {
   );
 }
 
-function MenuBtn({ onClick, children }: { onClick: () => void; children: React.ReactNode }) {
+export function MenuBtn({ onClick, children }: { onClick: () => void; children: React.ReactNode }) {
   return (
     <button onClick={onClick} className="dd-pixbtn inline-flex items-center justify-center gap-2 py-3.5 font-pixel text-[10.5px] tracking-widest text-bone">
       {children}
@@ -297,7 +297,7 @@ export function HowToPlay() {
   );
 }
 
-function Settings({ dateKey, onDateChange, soundOn, onToggleSound }: { dateKey: string; onDateChange: (k: string) => void; soundOn: boolean; onToggleSound: () => void }) {
+export function Settings({ dateKey, onDateChange, soundOn, onToggleSound }: { dateKey: string; onDateChange: (k: string) => void; soundOn: boolean; onToggleSound: () => void }) {
   const [controls, setControls] = useState<string>(() => {
     try {
       return localStorage.getItem("dd.controls") ?? (window.matchMedia?.("(pointer: coarse)").matches ? "swipe" : "pad");
