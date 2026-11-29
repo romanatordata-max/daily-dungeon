@@ -382,6 +382,18 @@ export function GameView({
     else doTurn((dx < 0 ? -1 : 1) * (turnMode === "inverted" ? -1 : 1));
   };
 
+  // Old Maw greeting you on a new floor: say it once the screen has faded up
+  useEffect(() => {
+    const g = gameRef.current;
+    if (!g) return;
+    const hello = g.sounds.find((e) => e.cue === "maw");
+    g.sounds.length = 0;
+    if (!hello || !g.maw.caption) return;
+    const text = g.maw.caption.text;
+    const t = window.setTimeout(() => sfx.mawSpeak(text), 1500);
+    return () => window.clearTimeout(t);
+  }, [runId]);
+
   // ------------------------------------------------------------- debug hook (?debug only)
   useEffect(() => {
     if (!/[?&]debug\b/.test(window.location.search)) return;
@@ -739,7 +751,7 @@ export function GameView({
       </div>
 
       {/* ---------------- first-run guidance ---------------- */}
-      {s.turn < 2 && !s.openChest && (
+      {s.turn < 2 && !s.openChest && !(s.mode === "endless" && s.floor > 1) && (
         <div className="pointer-events-none absolute inset-x-0 top-[36%] z-30 flex justify-center px-4">
           <PixPanel scale={2} className="dd-pop max-w-sm px-3 py-2 text-center">
             <p className="font-display text-[16px] tracking-wide text-bone">{s.mode === "endless" && s.theme ? `Floor ${s.floor}: ${THEMES[s.theme].name}` : "The ladder is behind you."}</p>

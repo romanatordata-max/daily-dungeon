@@ -138,6 +138,8 @@ export type MawMoment =
   | "trapChest" // a mimic chest bites
   | "shrine" // a bargain is struck at a shrine
   | "lever" // the lever is pulled and a vault opens
+  | "deeper" // endless: a new floor begins
+  | "omen" // endless: a floor with a modifier
   | "shift" // the walls move on the way back
   | "keeper" // the Keeper rises by the exit
   | "win"
@@ -297,7 +299,107 @@ const MAW: Record<MawMoment, readonly string[]> = {
 };
 
 /** One of Old Maw's lines for a moment; `n` varies it within a run. */
-export function mawLine(moment: MawMoment, dateKey: string, n = 0): string {
-  return pick(MAW[moment], `maw::${moment}::${dateKey}::${n}`);
+export function mawLine(moment: MawMoment, dateKey: string, n = 0, endless = false): string {
+  const list = endless ? ENDLESS_MAW[moment] ?? MAW[moment] : MAW[moment];
+  return pick(list, `maw::${endless ? "e" : "d"}::${moment}::${dateKey}::${n}`);
 }
+
+/**
+ * Old Maw in an endless run. In the daily it wants you gone by nightfall; down here it wants
+ * you to keep coming. It is a host, a stomach, and very, very patient.
+ */
+const ENDLESS_MAW: Partial<Record<MawMoment, readonly string[]>> = {
+  deeper: [
+    "Further. Good. The top floors are only the mouth.",
+    "You keep falling. I keep catching.",
+    "Another floor. I made this one just now.",
+    "Down you come. Wipe your feet.",
+    "Deeper than the last one. Shallower than the next.",
+    "I rearranged everything. For you.",
+    "Hello again. You're smaller from up here.",
+    "Each floor is a tooth. Count them on the way down.",
+    "Nobody ever asks what's at the bottom. Ask me.",
+    "Still breathing? Let's see about that.",
+  ],
+  omen: [
+    "This floor is special. I've been saving it.",
+    "Something's different here. You'll notice. Eventually.",
+    "Every fifth step, I like to change the rules.",
+    "I've had a thought about this floor.",
+    "Mind the omens. I put them there on purpose.",
+  ],
+  whisper: [
+    "You came back down. They always do.",
+    "Same dark. New shape.",
+    "Listen. That's me, digesting.",
+    "Down here, nothing is the same twice. Except me.",
+    "I know the way. I won't tell you it.",
+  ],
+  curious: [
+    "Warm. Warmer. There it is.",
+    "One more trinket for your collection.",
+    "Go on. Take it. I have hundreds.",
+    "It's yours. Until it isn't.",
+  ],
+  taken: [
+    "Keep it. Now find the hole.",
+    "Shiny. Now down you go.",
+    "There's always another one further down.",
+    "That's the bait. The hook is lower.",
+  ],
+  win: [
+    "Down the rope. Into my throat.",
+    "Not out. Further in.",
+    "Mind the drop. It's further than it looks.",
+    "That's not an exit. That's a swallow.",
+    "Down. Always down.",
+    "Lower. I'm right below you.",
+  ],
+  lose: [
+    "That was a good floor. You'll be part of it now.",
+    "Rest here. The others will step over you.",
+    "So far down. Not far enough.",
+    "I'll put your bones in the next dead end.",
+    "Every run ends. Mine doesn't.",
+    "Next time, start again. I'll have moved everything.",
+  ],
+  taunt: [
+    "The hole won't wait forever. Neither will I.",
+    "Run if you like. Every floor leads to me.",
+    "That way's longer. I made sure.",
+    "Hurry, little coin purse.",
+  ],
+  close: [
+    "Closer than the rope, I think.",
+    "My ceiling. Your head. Soon.",
+    "Mind the step. Oh, there isn't one.",
+  ],
+  hurt: [
+    "Bleeding before the bottom? Pace yourself.",
+    "Save some for the deeper floors.",
+    "Your health is my favourite number. It's going down.",
+  ],
+  shrine: [
+    "Paid. I accept blood, gold and regret.",
+    "A bargain this deep is worth twice as much. To me.",
+    "You'll need that where you're going. I'll need the rest.",
+  ],
+  lever: [
+    "A little room I forgot about. Help yourself.",
+    "Pull all the levers you like. I'm the only door.",
+    "Found my pantry, did you?",
+  ],
+  guardian: [
+    "This one's been waiting floors and floors for you.",
+    "Every floor has a keeper of its own. Say hello.",
+  ],
+  guardianFalls: [
+    "Hm. I'll grow another.",
+    "Down it goes. Down you go, too, in a minute.",
+  ],
+  keeper: [
+    "Ah. My doorman's awake.",
+    "The rope has a guard tonight. And every night.",
+  ],
+};
 

@@ -412,7 +412,9 @@ export function createGame(dateKey: string, cls?: ClassId, mode: GameMode = "dai
     s.log.length = 0;
     pushLog(s, endless.floor === 1 ? `You drop into the dark.` : `You drop down the shaft. Floor ${endless.floor}.`, "plain");
     pushLog(s, `${THEMES[endless.theme].name}. ${THEMES[endless.theme].line}`, "arcane");
-    if (s.mod) pushLog(s, `This floor: ${MODS[s.mod].name}.`, "bad");
+    if (s.mod) pushLog(s, `This floor: ${MODS[s.mod].name}. ${MODS[s.mod].blurb.replace(/[~^_*+=]/g, "").replace(" this week", " down here")}`, "bad");
+    if (s.mod) maw(s, "omen");
+    else if (endless.floor > 1) maw(s, "deeper");
     pushLog(s, `Take the relic, then reach the rope. It leads further down.`, "gold");
     return s;
   }
@@ -1647,7 +1649,7 @@ function maw(s: GameState, moment: MawMoment, once = false) {
   const n = s.maw.said[moment] ?? 0;
   if (once && n > 0) return;
   s.maw.said[moment] = n + 1;
-  const text = mawLine(moment, s.dateKey, n);
+  const text = mawLine(moment, s.mode === "endless" ? `${s.dateKey}::${s.floor}` : s.dateKey, n, s.mode === "endless");
   sound(s, "maw");
   pushLog(s, text, "maw");
   s.maw.caption = { id: nid(), text };
