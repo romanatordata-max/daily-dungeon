@@ -18,9 +18,9 @@ export interface PerkDef {
 }
 
 export const PERKS: PerkDef[] = [
-  { id: "hp", name: "Thick Blood", line: "Each rank: start every run with +4 max health.", prices: [8, 14, 20, 28, 36, 46, 58, 72] },
-  { id: "gold", name: "Grave Purse", line: "Each rank: start every run with 8 more gold.", prices: [8, 12, 18, 24, 32, 40, 50, 62] },
-  { id: "salve", name: "Mourner's Gift", line: "Start with a Healing Salve. Each rank after that makes every salve heal 10% more.", prices: [15, 20, 28, 36, 46, 58, 72, 88] },
+  { id: "hp", name: "Thick Blood", line: "Each rank: start every run with +4 max health.", prices: [10, 15, 20, 30, 40, 50, 65, 80] },
+  { id: "gold", name: "Grave Purse", line: "Each rank: start every run with 8 more gold.", prices: [10, 15, 20, 30, 40, 50, 65, 80] },
+  { id: "salve", name: "Mourner's Gift", line: "Start with a Healing Salve. Each rank after that makes every salve heal 10% more.", prices: [20, 30, 40, 55, 70, 85, 100, 120] },
   { id: "tray", name: "The Pedlar's Favour", line: "Each rank takes 5% off everything the pedlar sells, rerolls included.", prices: [50, 70, 95, 125, 160, 200, 245, 300] },
 ];
 
