@@ -104,9 +104,10 @@ export function RunTitle({
       <div className="dd-rise text-center">
         <Logo className="mx-auto w-[250px] max-w-full" />
         <p className="mt-5 font-mono text-[12.5px] leading-relaxed text-[#a9b4be]">
-          {rich("One _lantern_. One ^relic^ a floor.")}
-          <br />
-          {rich("How *deep* can you go?", HI.bone)}
+          <span className="dd-bob block">{rich("One _lantern_. One ^relic^ a floor.")}</span>
+          <span className="dd-bob block" style={{ animationDelay: "-1.6s" }}>
+            {rich("How *deep* can you go?", HI.bone)}
+          </span>
         </p>
       </div>
 
