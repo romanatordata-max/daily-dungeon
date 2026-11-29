@@ -33,7 +33,7 @@ export function TrophyCase({ trophies, onBack }: { trophies: Trophy[]; onBack: (
             <span className="text-[20px]">TROPHY CABINET</span>
           </PixTitle>
           <p className="mt-2 font-mono text-[11px] leading-relaxed text-[#a9b4be]">
-            {rich("Every ^relic^ you carry up the =ladder= stands on the shelf of the hero who carried it. Runs build each hero's *proficiency*, which unlocks new ^weapons^ to carry. *Cosmetic only.*", HI.bone)}
+            {rich("Every ^relic^ you bring out of a =Daily Descent= stands on the shelf of the hero who carried it. Every run, Endless included, builds that hero's *proficiency*, which unlocks new ^weapons^ to carry. *Cosmetic only.*", HI.bone)}
           </p>
           <div className="mt-3 inline-flex items-center gap-2 border-2 border-[#07090c] bg-[#1c2026] px-3 py-1.5" style={{ boxShadow: "inset 0 2px 0 #3a424b, inset 0 -2px 0 #0b0d10" }}>
             <span className="font-display text-[24px] leading-none" style={{ color: HI.gold, textShadow: "2px 2px 0 #07090c" }}>

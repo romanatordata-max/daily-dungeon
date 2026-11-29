@@ -23,7 +23,7 @@ function reviver(_k: string, v: unknown) {
 
 export function serializeGame(s: GameState): string {
   const openChestId = s.openChest ? s.openChest.id : null;
-  return JSON.stringify({ ...s, openChest: null, sounds: [], floats: [], _openChestId: openChestId }, replacer);
+  return JSON.stringify({ ...s, openChest: null, sounds: [], floats: [], maw: { ...s.maw, caption: null }, _openChestId: openChestId }, replacer);
 }
 
 export function restoreGame(json: string): GameState {

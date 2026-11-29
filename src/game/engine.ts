@@ -868,7 +868,7 @@ export function movePlayer(s: GameState, kind: MoveKind): boolean {
       maw(s, "win");
       return true;
     }
-    pushLog(s, `The ladder up. Not without the relic.`, "plain");
+    pushLog(s, s.mode === "endless" ? `The rope down. Not without the relic.` : `The ladder up. Not without the relic.`, "plain");
     return false;
   }
 
@@ -1379,7 +1379,7 @@ function advanceCollapse(s: GameState) {
   const ei = idx(s.w, s.maze.entrance.x, s.maze.entrance.z);
   if (s.collapseDist[ei] >= 0 && s.collapseDist[ei] <= s.collapseFrontier) {
     s.status = "lost";
-    s.cause = "The way up fell before you reached it.";
+    s.cause = s.mode === "endless" ? "The way down fell before you reached it." : "The way up fell before you reached it.";
     maw(s, "lose");
     return;
   }

@@ -1,10 +1,11 @@
 # Old Maw
 
-A new dungeon every day. One lantern, one relic, one way down, and you only get today.
+How deep can you go? A turn-based, first-person dungeon crawler for the mobile web.
 
-A daily dungeon crawl: a one-attempt, turn-based first-person dungeon crawl for the mobile web. Everyone gets the
-same maze, hero and relic each day (seeded from the date). Find the relic, then get back to the
-ladder before the labyrinth collapses behind you.
+- **Endless:** pick a hero and drop floor after floor until you die. Each floor is a fresh random
+  maze; take its relic, outrun the collapse to the rope, spend gold with the pedlar, go deeper.
+- **Daily Descent:** one seeded maze, hero and relic for everyone each day. First run counts.
+- **The Gauntlet:** Sundays only. A longer, meaner maze with the rarest relics.
 
 ## Run it
 

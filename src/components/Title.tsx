@@ -254,9 +254,14 @@ export function MenuBtn({ onClick, children }: { onClick: () => void; children: 
 export function HowToPlay() {
   const beats: [string, string, string][] = [
     ["Descend", "#ffb457", "Find your way through the dark by _lantern light_. +Turning is free+. Every step is a turn."],
-    ["Take the relic", "#ffc94d", "It waits in the ^deepest room^, and ~something waits with it~."],
-    ["Run", "#e8382f", "The moment you lift it, the labyrinth starts ~falling in~ behind you. _Rubble_ can't be crossed."],
-    ["Get out", "#79c25e", "Reach the =ladder= with the ^relic^ and today's trophy is yours. Die, and you wait for ~tomorrow~."],
+    ["Take the relic", "#ffc94d", "Every floor hides one in its ^deepest room^, and ~something guards it~."],
+    ["Run", "#e8382f", "The moment you lift it, the floor starts ~falling in~ behind you. _Rubble_ can't be crossed."],
+    ["Drop deeper", "#79c25e", "Reach the =rope= with the ^relic^ and you go down to the next floor. Spend your ^gold^ with the pedlar on the way."],
+  ];
+  const modes: [string, string, string][] = [
+    ["Endless", "#ffb457", "Floor after floor until you die. Health, level, gold and your pack come with you. Every fifth floor has a ~twist~. Save and quit any time."],
+    ["Daily Descent", "#c8ced4", "One maze, the same for everyone today. Get out with the relic. =Only your first run counts.="],
+    ["The Gauntlet", "#ff5a4a", "Sundays only. A longer maze, ~meaner~ things, and the ^rarest relics^. One try."],
   ];
   return (
     <div>
@@ -279,19 +284,21 @@ export function HowToPlay() {
           </li>
         ))}
       </ol>
-      <div className="mt-4 space-y-1.5 border-t border-stone/30 pt-3 font-mono text-[11px] leading-relaxed text-stonelit">
-        <p>
-          {rich("^Chests^ give one item from three. ~Some bite.~")}
-        </p>
-        <p>
-          {rich("~Traps~ are red. Look before you step.")}
-        </p>
-        <p>
-          {rich("=One run a day counts.= Your first run decides the day's ^trophy^ and proficiency. After that you can practise, but nothing is earned.")}
-        </p>
-        <p>
-          {rich("=Phone:= swipe to walk and turn, or switch to the pad. =Keyboard:= _WASD_, _Q/E_ to turn, _Space_ to strike, _F_ for your ability, _M_ for the map.")}
-        </p>
+      <div className="mt-4 space-y-2.5 border-t border-stone/30 pt-3">
+        {modes.map(([t, c, d]) => (
+          <p key={t} className="font-mono text-[11px] leading-relaxed text-stonelit">
+            <span className="font-pixel text-[9px] tracking-widest" style={{ color: c }}>
+              {t.toUpperCase()}
+            </span>
+            <br />
+            {rich(d)}
+          </p>
+        ))}
+      </div>
+      <div className="mt-3 space-y-1.5 border-t border-stone/30 pt-3 font-mono text-[11px] leading-relaxed text-stonelit">
+        <p>{rich("^Chests^ give one item from three. ~Some bite.~ ~Traps~ are red. Look before you step.")}</p>
+        <p>{rich("Every run builds your hero's *proficiency*, which unlocks new ^weapons^ to carry. A Daily or Gauntlet run is worth far more than a floor of Endless.")}</p>
+        <p>{rich("=Phone:= swipe to walk and turn, or switch to the pad. =Keyboard:= _WASD_, _Q/E_ to turn, _Space_ to strike, _F_ for your ability, _M_ for the map.")}</p>
       </div>
     </div>
   );
