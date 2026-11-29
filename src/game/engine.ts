@@ -77,7 +77,7 @@ export interface GameState {
   abilityCd: number;
   floats: FloatText[];
   fx: { shake: number; hurt: number; pickup: number; collapsePulse: number };
-  stats: { kills: number; chests: number; steps: number; deepest: number; relicTurn: number; hpTrail: number[] };
+  stats: { kills: number; chests: number; steps: number; deepest: number; relicTurn: number; hpTrail: number[]; snatched?: boolean };
   rng: RNG;
   nextId: number;
   waves: number;
@@ -908,10 +908,7 @@ export function movePlayer(s: GameState, kind: MoveKind): boolean {
   }
 
   // relic pickup
-  if (!s.relicTaken && nx === s.maze.relic.x && nz === s.maze.relic.z) {
-    if (guardianStands(s)) pushLog(s, `The guardian won't let you lift the relic.`, "bad");
-    else takeRelic(s);
-  }
+  if (!s.relicTaken && nx === s.maze.relic.x && nz === s.maze.relic.z) takeRelic(s);
 
   // traps
   const trap = trapAt(s, nx, nz);
@@ -1036,8 +1033,22 @@ function takeRelic(s: GameState) {
   s.shiftNext = TUNING.mazeShifts ? s.turn + TUNING.shiftFirst : -1;
   s.fx.collapsePulse = 1;
   s.fx.shake = 1;
-  pushLog(s, `You lift the relic. The floor cracks.`, "gold");
-  maw(s, "taken", true);
+  if (guardianStands(s)) {
+    // snatched from under the guardian: no fight, no experience, and it will follow you out
+    s.stats.snatched = true;
+    pushLog(s, `You lift the relic from under the guardian's nose. The floor cracks.`, "gold");
+    float(s, s.player.x, s.player.z, "SNATCHED", "#ffc94d", 1.5);
+    if (s.mode === "endless") {
+      const g = TUNING.snatchGold + 2 * s.floorTier;
+      s.gold += g;
+      float(s, s.player.x, s.player.z, `+${g}g`, "#ffd27a", 1);
+    }
+    maw(s, "snatched", true);
+    for (const e of s.enemies) if (e.alive && e.kind === "guardian") e.awake = true;
+  } else {
+    pushLog(s, `You lift the relic. The floor cracks.`, "gold");
+    maw(s, "taken", true);
+  }
   s.maw.lastTaunt = s.turn;
   pushLog(s, `The reliquary is coming down. Run for the ladder.`, "bad");
   // the crack wakes whatever is close enough to hear it
@@ -1193,7 +1204,7 @@ function endTurn(s: GameState) {
   enemiesAct(s);
   s.brace = false;
   if (s.status !== "playing") return;
-  if (!s.relicTaken && s.player.x === s.maze.relic.x && s.player.z === s.maze.relic.z && !guardianStands(s)) takeRelic(s);
+  if (!s.relicTaken && s.player.x === s.maze.relic.x && s.player.z === s.maze.relic.z) takeRelic(s);
 
   if (s.relicTaken) {
     if (s.collapseNext >= 0 && s.turn >= s.collapseNext) {
@@ -1525,17 +1536,25 @@ function enemiesAct(s: GameState) {
           continue;
         }
       }
-      if (s.turn % 2 === 1 && d > 3) continue; // slow across the room, but once you're close it keeps pace
-      if (Math.hypot(e.x - s.maze.relic.x, e.z - s.maze.relic.z) > 4 && d > 1) {
-        // it will not leave the reliquary behind: it goes back to stand over the relic,
-        // knitting its stone back together while you are gone
-        e.lastX = s.maze.relic.x;
-        e.lastZ = s.maze.relic.z;
-        searchStep(s, e, occupied);
-        if (e.hp < e.maxHp) e.hp = Math.min(e.maxHp, e.hp + TUNING.guardianMend);
-        continue;
+      if (s.relicTaken) {
+        // you took what it guards: it follows you all the way out, resting now and then
+        e.lastX = s.player.x;
+        e.lastZ = s.player.z;
+        e.sees = true;
+        if (d > 1 && s.turn % TUNING.guardianChaseRest === 0) continue;
+      } else {
+        if (s.turn % 2 === 1 && d > 3) continue; // slow across the room, but once you're close it keeps pace
+        if (Math.hypot(e.x - s.maze.relic.x, e.z - s.maze.relic.z) > 4 && d > 1) {
+          // it will not leave the reliquary behind: it goes back to stand over the relic,
+          // knitting its stone back together while you are gone
+          e.lastX = s.maze.relic.x;
+          e.lastZ = s.maze.relic.z;
+          searchStep(s, e, occupied);
+          if (e.hp < e.maxHp) e.hp = Math.min(e.maxHp, e.hp + TUNING.guardianMend);
+          continue;
+        }
+        if (d > 3 && e.hp < e.maxHp && s.turn % 2 === 0) e.hp = Math.min(e.maxHp, e.hp + TUNING.guardianMend);
       }
-      if (d > 3 && e.hp < e.maxHp && s.turn % 2 === 0) e.hp = Math.min(e.maxHp, e.hp + TUNING.guardianMend);
     } else {
       const dist = Math.hypot(e.x - s.player.x, e.z - s.player.z);
       if (!e.awake) {
@@ -1727,7 +1746,7 @@ function gainXp(s: GameState, n: number, x: number, z: number, quiet = false) {
   }
 }
 
-/** The relic stays on its plinth while its guardian lives. */
+/** Is the relic's guardian still standing? (You can snatch the relic anyway: it will follow you.) */
 export function guardianStands(s: GameState): boolean {
   return s.enemies.some((e) => e.alive && e.kind === "guardian");
 }

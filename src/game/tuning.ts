@@ -85,7 +85,7 @@ export const TUNING = {
   chestXp: 4,
   /** 1 XP for every this many new floor tiles you set eyes on. */
   exploreTilesPerXp: 8,
-  /** The relic guardian: must fall before the relic can be taken. */
+  /** The relic guardian. Kill it for experience, or snatch the relic and it chases you out. */
   guardianHp: 36,
   guardianDmg: 4,
   /** Guardian's ranged throw: answers players who keep their distance (whip, fireball). */
@@ -94,6 +94,10 @@ export const TUNING = {
   guardianThrowCd: 3,
   /** Health the guardian knits back per turn while you're out of its reach. */
   guardianMend: 1,
+  /** A guardian chasing a snatched relic skips every Nth turn, so a clean getaway is possible. */
+  guardianChaseRest: 4,
+  /** Endless: gold for snatching a relic without killing its guardian. */
+  snatchGold: 12,
 
   // ---- class abilities & passives ----
   /** Warrior's armour: damage taken off every hit (0 = Last Stand only). */

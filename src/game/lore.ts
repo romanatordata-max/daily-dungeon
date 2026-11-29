@@ -132,6 +132,7 @@ export type MawMoment =
   | "guardian" // the guardian wakes
   | "guardianFalls"
   | "taken" // the relic is lifted
+  | "snatched" // the relic is lifted with its guardian still standing
   | "taunt" // on the way out, now and then
   | "close" // the collapse is a few tiles behind
   | "hurt" // the player is badly hurt
@@ -184,6 +185,13 @@ const MAW: Record<MawMoment, readonly string[]> = {
     "It hasn't eaten in years. Lucky you.",
     "Mind its manners. It has none.",
     "Say hello. It won't say it back.",
+  ],
+  snatched: [
+    "Did you just— with it standing right there?",
+    "Bold. It's going to follow you, you know.",
+    "Thief. I like thieves. They taste of nerve.",
+    "It saw that. Run.",
+    "Oh, it's angry now. Good.",
   ],
   guardianFalls: [
     "Rude.",

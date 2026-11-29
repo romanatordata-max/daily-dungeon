@@ -261,6 +261,12 @@ export function play(date: string, bot: Bot, seed?: number, mode: GameMode = "da
       waitTurn(s);
       continue;
     }
+    // careful and greedy bots want the guardian's experience: they let it come to them rather
+    // than stepping onto the relic under its nose. Sneak bots snatch it and run.
+    if (!s.relicTaken && bot !== "sneak" && s.player.x + DIRS[dir].x === s.maze.relic.x && s.player.z + DIRS[dir].z === s.maze.relic.z && s.enemies.some((e) => e.alive && e.kind === "guardian")) {
+      waitTurn(s);
+      continue;
+    }
     face(s, dir);
     if (s.cls === "rogue" && tryAbility(s)) continue;
     const before = s.turn;

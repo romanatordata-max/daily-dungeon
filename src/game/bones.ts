@@ -92,6 +92,8 @@ export function bonesForEndless(floorsCleared: number): number {
 
 export const DAILY_WIN_BONES = 10;
 export const GAUNTLET_WIN_BONES = 25;
+/** Escaping a Daily or Gauntlet with a relic snatched from under its guardian. */
+export const SNATCH_BONES = 5;
 
 /** Add bones. A key (a daily or Gauntlet run) only ever pays once. Returns what was added. */
 export function earnBones(n: number, key?: string): number {

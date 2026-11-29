@@ -148,7 +148,7 @@ export default function App() {
       const r: RunState = { ...run, kills: run.kills + s.stats.kills, turns: run.turns + s.turn };
       if (s.status === "won") {
         r.carry = carryOf(s);
-        track("floor_cleared", { mode: "endless", hero: run.cls, floor: run.floor, theme: run.theme, modifier: s.mod, turns: s.turn, hp: s.player.hp, max_hp: s.player.maxHp, level: s.player.level, gold: s.gold, kills: s.stats.kills });
+        track("floor_cleared", { mode: "endless", hero: run.cls, floor: run.floor, theme: run.theme, modifier: s.mod, snatched: !!s.stats.snatched, turns: s.turn, hp: s.player.hp, max_hp: s.player.maxHp, level: s.player.level, gold: s.gold, kills: s.stats.kills });
 
         r.relics = [...run.relics, run.dateKey];
         const nx = drawTheme(run.bag, run.theme);

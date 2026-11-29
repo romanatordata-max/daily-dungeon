@@ -273,7 +273,7 @@ export function HowToPlay() {
   const [page, setPage] = useState(0);
   const beats: [string, string, string][] = [
     ["Descend", "#ffb457", "Find your way through the dark by _lantern light_. +Turning is free+. Every step is a turn."],
-    ["Take the relic", "#ffc94d", "Every floor hides one in its ^deepest room^, and ~something guards it~."],
+    ["Take the relic", "#ffc94d", "Every floor hides one in its ^deepest room^, and ~something guards it~. Kill it for the experience, or snatch the relic and it follows you out."],
     ["Run", "#e8382f", "The moment you lift it, the floor starts ~falling in~ behind you. _Rubble_ can't be crossed."],
     ["Drop deeper", "#79c25e", "Reach the =rope= with the ^relic^ and you go down to the next floor. Spend your ^gold^ with the pedlar on the way."],
   ];

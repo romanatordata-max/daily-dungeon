@@ -33,7 +33,7 @@ import { TILE, type ClassId } from "../game/types";
 import { ChestModal } from "./ChestModal";
 import { ShrineModal } from "./ShrineModal";
 import { track } from "../analytics";
-import { DAILY_WIN_BONES, GAUNTLET_WIN_BONES, earnBones } from "../game/bones";
+import { DAILY_WIN_BONES, GAUNTLET_WIN_BONES, SNATCH_BONES, earnBones } from "../game/bones";
 import { MODS } from "../game/weekly";
 import { EndScreen } from "./EndScreen";
 import {
@@ -618,11 +618,11 @@ export function GameView({
     }
     if (s.status !== "playing" && !prof) {
       const rk = runKey(s.dateKey, s.mode);
-      track("run_end", { mode: s.mode, hero: s.cls, date: s.dateKey, won: s.status === "won", cause: s.status === "won" ? null : s.cause, turns: s.turn, kills: s.stats.kills, chests: s.stats.chests, first_attempt: firstAttempt.current });
+      track("run_end", { mode: s.mode, hero: s.cls, date: s.dateKey, won: s.status === "won", snatched: !!s.stats.snatched, cause: s.status === "won" ? null : s.cause, turns: s.turn, kills: s.stats.kills, chests: s.stats.chests, first_attempt: firstAttempt.current });
       recordRun({ date: rk, cls: s.cls, won: s.status === "won", turns: s.turn });
       setProf(awardRun(rk, s.cls, s.player.xp, s.status === "won"));
       if (s.status === "won" && firstAttempt.current) {
-        const got = earnBones(s.mode === "gauntlet" ? GAUNTLET_WIN_BONES : DAILY_WIN_BONES, rk);
+        const got = earnBones((s.mode === "gauntlet" ? GAUNTLET_WIN_BONES : DAILY_WIN_BONES) + (s.stats.snatched ? SNATCH_BONES : 0), rk);
         setBonesGot(got);
         if (got) track("bones_earned", { mode: s.mode, bones: got });
       } else setBonesGot(0);
