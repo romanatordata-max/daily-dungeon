@@ -8,6 +8,8 @@ import { THEME_IDS, applyRunUpgrade, carryOf, upgradeChoices, classFor, type Run
 import { ClassPick, FloorCleared, RunOver, RunTitle, modForFloor, saveBest, type RunState } from "./components/RunScreens";
 import type { ModId } from "./game/weekly";
 import { clearRun, loadRun, restoreGame, saveRun, serializeGame } from "./game/save";
+import { getConsent, setConsent, startSession, track } from "./analytics";
+import { ConsentCard } from "./components/RunScreens";
 import { todayKey } from "./game/rng";
 import { hasTrophy, loadTrophies, saveTrophy, type Trophy } from "./game/trophies";
 import { dayResult } from "./game/history";
@@ -66,6 +68,11 @@ export default function App() {
   const [dark, setDark] = useState(false);
   const [fadeMs, setFadeMs] = useState(FADE_OUT_MS);
 
+  const [askConsent, setAskConsent] = useState(() => getConsent() === null);
+  useEffect(() => {
+    startSession();
+  }, []);
+
   useEffect(() => {
     setTrophies(loadTrophies());
   }, []);
@@ -119,6 +126,7 @@ export default function App() {
         clearRun();
         setSaved(null);
         setRestore(undefined);
+        track("run_start", { mode: "endless", hero: c });
         const mods = (["generous", "lightless", "restless", "hungry", "glass", "brittle"] as ModId[]).sort(() => Math.random() - 0.5);
         setRun({ seed: Math.random().toString(36).slice(2, 10), cls: c, floor: 1, theme, bag, dateKey: randomDateKey(), carry: null, relics: [], kills: 0, turns: 0, mods });
         setRunId((n) => n + 1);
@@ -138,6 +146,7 @@ export default function App() {
       const r: RunState = { ...run, kills: run.kills + s.stats.kills, turns: run.turns + s.turn };
       if (s.status === "won") {
         r.carry = carryOf(s);
+        track("floor_cleared", { mode: "endless", hero: run.cls, floor: run.floor, theme: run.theme, modifier: s.mod, turns: s.turn, hp: s.player.hp, max_hp: s.player.maxHp, level: s.player.level, gold: s.gold, kills: s.stats.kills });
 
         r.relics = [...run.relics, run.dateKey];
         const nx = drawTheme(run.bag, run.theme);
@@ -165,6 +174,7 @@ export default function App() {
         clearRun();
         setSaved(null);
         const record = saveBest(run.floor, run.cls);
+        track("run_end", { mode: "endless", hero: run.cls, floor: run.floor, floors_cleared: run.floor - 1, cause: s.cause || "unknown", theme: run.theme, modifier: s.mod, kills: r.kills, turns: r.turns, level: s.player.level, gold: s.gold, new_record: record });
         const cleared = run.floor - 1;
         const prof = awardRun(`E:${run.seed}`, run.cls, s.player.xp, false, profForEndless(cleared, s.player.xp));
         setRun(r);
@@ -180,6 +190,7 @@ export default function App() {
       setRun((r) => {
         if (!r || !r.carry) return r;
         const n = { ...r, carry: applyRunUpgrade(r.carry, u) };
+        track("shop_buy", { floor: r.floor, kind: u.kind, item: u.kind === "item" ? u.item : null, price: u.price, gold_before: r.carry.gold });
         saveRun({ run: n, where: "between", between: { choices: choices.filter((c) => c !== u), nextTheme } });
         return n;
       });
@@ -198,12 +209,14 @@ export default function App() {
   const saveQuit = useCallback(
     (s: GameState) => {
       autosave(s);
+      track("save_quit", { floor: s.floor, where: "floor" });
       setSaved(loadRun<RunState>());
       fadeTo(() => setScreen("title"));
     },
     [autosave, fadeTo]
   );
   const quitFromPedlar = useCallback(() => {
+    track("save_quit", { where: "shop" });
     setSaved(loadRun<RunState>());
     fadeTo(() => setScreen("title"));
   }, [fadeTo]);
@@ -211,6 +224,7 @@ export default function App() {
   const continueRun = useCallback(() => {
     const sv = loadRun<RunState>();
     if (!sv) return;
+    track("run_continue", { floor: sv.run.floor, where: sv.where, hero: sv.run.cls });
     sfx.init();
     sfx.play("ui");
     setMode("endless");
@@ -243,6 +257,7 @@ export default function App() {
 
   const start = useCallback(() => {
     if (dark) return;
+    track("run_start", { mode, hero: cls, date: dateKey });
     sfx.init();
     sfx.play("ui");
     setFadeMs(FADE_OUT_MS);
@@ -397,6 +412,7 @@ export default function App() {
           onTitle={() => {
             // abandoning an endless run throws its save away too
             if (mode === "endless") {
+              if (run) track("run_abandon", { floor: run.floor, hero: run.cls });
               clearRun();
               setSaved(null);
             }
@@ -415,6 +431,15 @@ export default function App() {
         </div>
       )}
 
+      {askConsent && screen === "title" && (
+        <ConsentCard
+          onAnswer={(yes) => {
+            setConsent(yes ? "yes" : "no");
+            setAskConsent(false);
+            if (yes) startSession();
+          }}
+        />
+      )}
       {interlude && (
         <div className="pointer-events-none fixed inset-x-0 top-[30%] z-[101] flex justify-center px-6">
           <p

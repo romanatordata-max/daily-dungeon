@@ -470,3 +470,30 @@ export function RunOver({ run, cause, record, prof, onAgain, onTitle }: { run: R
     </Shell>
   );
 }
+
+/** First launch: ask before sending any play data. */
+export function ConsentCard({ onAnswer }: { onAnswer: (yes: boolean) => void }) {
+  return (
+    <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/80 p-3 pb-6 backdrop-blur-[2px] sm:items-center">
+      <PixPanel scale={3} className="dd-pop w-full max-w-sm px-2 py-1">
+        <PixTitle color="#ffb457">
+          <span className="text-[15px]">HELP IMPROVE OLD MAW?</span>
+        </PixTitle>
+        <p className="mt-3 font-mono text-[11.5px] leading-relaxed text-[#c8ced4]">
+          {rich("Share ^anonymous^ play data: how deep you get, how runs end, and whether you come back. It helps balance the game.", HI.bone)}
+        </p>
+        <p className="mt-2 font-mono text-[10.5px] leading-relaxed text-[#8f9aa6]">
+          {rich("No names, no accounts, nothing that identifies you. Change it any time in =Settings=.", HI.bone)}
+        </p>
+        <div className="mt-4 grid grid-cols-2 gap-2.5">
+          <button onClick={() => onAnswer(false)} className="dd-pixbtn py-3 font-pixel text-[10px] tracking-widest text-stonelit">
+            NO THANKS
+          </button>
+          <button onClick={() => onAnswer(true)} className="dd-pixbtn py-3 font-pixel text-[10px] tracking-widest text-bone" style={{ borderColor: "#ffb457", color: "#ffb457" }}>
+            SURE
+          </button>
+        </div>
+      </PixPanel>
+    </div>
+  );
+}

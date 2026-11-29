@@ -31,6 +31,7 @@ import { Renderer, floorVariant, type Cam } from "../game/renderer";
 import { TILE, type ClassId } from "../game/types";
 import { ChestModal } from "./ChestModal";
 import { ShrineModal } from "./ShrineModal";
+import { track } from "../analytics";
 import { MODS } from "../game/weekly";
 import { EndScreen } from "./EndScreen";
 import {
@@ -584,6 +585,7 @@ export function GameView({
     }
     if (s.status !== "playing" && !prof) {
       const rk = runKey(s.dateKey, s.mode);
+      track("run_end", { mode: s.mode, hero: s.cls, date: s.dateKey, won: s.status === "won", cause: s.status === "won" ? null : s.cause, turns: s.turn, kills: s.stats.kills, chests: s.stats.chests, first_attempt: firstAttempt.current });
       recordRun({ date: rk, cls: s.cls, won: s.status === "won", turns: s.turn });
       setProf(awardRun(rk, s.cls, s.player.xp, s.status === "won"));
     }

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { getConsent, setConsent } from "../analytics";
 import { CLASSES } from "../game/content";
 import { relicFor } from "../game/lore";
 import { prettyDate, todayKey } from "../game/rng";
@@ -185,6 +186,23 @@ export function Title({
   );
 }
 
+/** Settings row: share anonymous play data or not. */
+function ShareDataToggle() {
+  const [on, setOn] = useState(() => getConsent() === "yes");
+  return (
+    <button
+      onClick={() => {
+        setConsent(on ? "no" : "yes");
+        setOn(!on);
+      }}
+      className="dd-pixbtn flex w-full items-center justify-between px-4 py-3 font-pixel text-[10px] tracking-widest text-bone"
+    >
+      SHARE PLAY DATA
+      <span style={{ color: on ? "#a7e08c" : "#8f9aa6" }}>{on ? "ON" : "OFF"}</span>
+    </button>
+  );
+}
+
 /** The locked Gauntlet: Old Maw explains, in its own voice. */
 function GauntletCard({ opensIn }: { opensIn: string }) {
   return (
@@ -327,6 +345,7 @@ export function Settings({ dateKey, onDateChange, soundOn, onToggleSound }: { da
         <span className="text-[15px]">SETTINGS</span>
       </PixTitle>
       <div className="mt-4 space-y-3">
+        <ShareDataToggle />
         <button onClick={onToggleSound} className="dd-pixbtn flex w-full items-center justify-between px-4 py-3 font-pixel text-[10px] tracking-widest text-bone">
           SOUND
           <span className="inline-flex items-center gap-2">
