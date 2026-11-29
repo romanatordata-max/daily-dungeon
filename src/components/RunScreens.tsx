@@ -1,11 +1,13 @@
 // Endless runs (preview): the title, the character pick, the breather between floors, and the end of the run.
 import { CLASSES, CLASS_ORDER, ITEMS } from "../game/content";
-import { THEMES, relicOf, type RunCarry, type ThemeId } from "../game/engine";
+import { useState } from "react";
+import { THEMES, relicOf, type RunCarry, type RunUpgrade, type ThemeId } from "../game/engine";
 import type { ClassId } from "../game/types";
 import { EmberField } from "./Atmosphere";
 import { Logo } from "./Logo";
 import { HI, ITEM_ICONS, PixIcon, PixPanel, PixSlot, PixTitle, WEAPON_ICONS, rich } from "./pix";
 import { RelicSprite } from "./RelicArt";
+import { GauntletEntry } from "./Title";
 
 export interface RunState {
   seed: string;
@@ -56,7 +58,7 @@ function Shell({ children, glow = "rgba(255,160,70,0.13)" }: { children: React.R
 
 const bigBtn = "dd-descend relative flex w-full items-center justify-center overflow-hidden py-3.5";
 
-export function RunTitle({ onBegin }: { onBegin: () => void }) {
+export function RunTitle({ onBegin, onDaily, onGauntlet, dateKey, dailyDone }: { onBegin: () => void; onDaily: () => void; onGauntlet: () => void; dateKey: string; dailyDone: boolean }) {
   const best = loadBest();
   return (
     <Shell>
@@ -90,7 +92,14 @@ export function RunTitle({ onBegin }: { onBegin: () => void }) {
             BEGIN A RUN
           </span>
         </button>
-        <p className="text-center font-mono text-[10px] leading-snug text-[#6b7683]">
+        <button onClick={onDaily} className="dd-pixbtn flex w-full items-center justify-center gap-2 px-3 py-2.5 font-pixel text-[11px] tracking-[0.18em] text-bone">
+          DAILY DESCENT
+          <span className="ml-1 border-2 border-[#07090c] bg-[#0b0d10] px-1.5 py-0.5 text-[8px]" style={{ color: dailyDone ? "#8f9aa6" : HI.amber }}>
+            {dailyDone ? "DONE · PRACTICE" : "TODAY"}
+          </span>
+        </button>
+        <GauntletEntry dateKey={dateKey} onGauntlet={onGauntlet} />
+        <p className="pt-1 text-center font-mono text-[10px] leading-snug text-[#6b7683]">
           {rich("Every floor is new. Take its ^relic^, reach the rope, drop deeper. What you carry comes with you. ~Die and it's over.~", HI.bone)}
         </p>
         <p className="pt-1 text-center font-mono text-[10px] text-[#6b7683]">
@@ -203,7 +212,8 @@ function RelicRow({ keys }: { keys: string[] }) {
 }
 
 /** The breather between floors: what you found, what you carry, and the way down. */
-export function FloorCleared({ run, next, onDescend }: { run: RunState; next: ThemeId; onDescend: () => void }) {
+export function FloorCleared({ run, next, choices, onDescend }: { run: RunState; next: ThemeId; choices: RunUpgrade[]; onDescend: (u: RunUpgrade) => void }) {
+  const [pick, setPick] = useState<number | null>(null);
   const got = relicOf({ dateKey: run.relics[run.relics.length - 1], mode: "endless" });
   const healed = run.carry ? Math.ceil(run.carry.maxHp * 0.5) : 0;
   return (
@@ -233,13 +243,49 @@ export function FloorCleared({ run, next, onDescend }: { run: RunState; next: Th
         <RelicRow keys={run.relics} />
       </div>
 
-      <div className="mt-auto pt-6">
+      <div className="mt-5">
+        <PixTitle color={HI.amber}>
+          <span className="block text-center text-[10px] tracking-[0.25em]">TAKE ONE FOR THE WAY DOWN</span>
+        </PixTitle>
+        <div className="mt-2 space-y-2">
+          {choices.map((u, i) => {
+            const accent = u.kind === "hp" ? HI.blood : u.kind === "xp" ? "#9fd8ff" : u.kind === "dmg" ? HI.amber : ITEMS[u.item].accent;
+            const on = pick === i;
+            return (
+              <button
+                key={i}
+                onClick={() => setPick(i)}
+                className="flex w-full items-center gap-3 border-2 border-[#07090c] bg-[#1c2026] p-1.5 text-left transition-[filter,transform] hover:brightness-125 active:translate-y-px"
+                style={{ boxShadow: on ? `inset 0 0 0 2px ${accent}, 0 0 12px ${accent}55` : "inset 0 2px 0 #3a424b, inset 0 -2px 0 #0b0d10" }}
+              >
+                <PixSlot size={46} ring={accent}>
+                  {u.kind === "item" ? (
+                    <PixIcon rows={ITEM_ICONS[u.item]} size={26} />
+                  ) : (
+                    <span className="font-pixel text-[14px]" style={{ color: accent, textShadow: "1px 1px 0 #07090c" }}>
+                      {u.kind === "hp" ? "♥" : u.kind === "xp" ? "XP" : "⚔"}
+                    </span>
+                  )}
+                </PixSlot>
+                <span className="min-w-0 flex-1">
+                  <span className="font-display text-[16px] leading-tight" style={{ color: accent, textShadow: "1px 1px 0 #120a07" }}>
+                    {u.name}
+                  </span>
+                  <span className="mt-0.5 block font-mono text-[10.5px] leading-snug text-[#d8dde2]/80">{u.line}</span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="mt-auto pt-5">
         <p className="mb-2 text-center font-mono text-[10.5px] italic text-[#a9b4be]">
           Below: <span style={{ color: HI.amber }}>{THEMES[next].name}</span>. {THEMES[next].line}
         </p>
-        <button onClick={onDescend} className={bigBtn}>
+        <button onClick={() => pick !== null && onDescend(choices[pick])} disabled={pick === null} className={`${bigBtn} disabled:opacity-40`}>
           <span className="relative font-pixel text-[18px] tracking-[0.18em] text-[#ffb457]" style={{ textShadow: "2px 2px 0 #07090c" }}>
-            DROP TO FLOOR {run.floor + 1}
+            {pick === null ? "CHOOSE ONE ABOVE" : `DROP TO FLOOR ${run.floor + 1}`}
           </span>
         </button>
       </div>

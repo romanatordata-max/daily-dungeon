@@ -91,6 +91,7 @@ export interface GameState {
   floor: number;
   theme: ThemeId | null;
   floorTier: number;
+  keeperBonus: number;
   /** The week's modifier, on the one or two days it strikes (never in the Gauntlet). */
   mod: ModId | null;
   /** A shrine to Old Maw: two bargains, each a gift with a price. One use. */
@@ -177,30 +178,87 @@ export interface EndlessOpts {
   carry: RunCarry | null;
 }
 
+export type RunUpgrade =
+  | { kind: "hp"; name: string; line: string }
+  | { kind: "xp"; name: string; line: string }
+  | { kind: "dmg"; name: string; line: string }
+  | { kind: "item"; name: string; line: string; item: ItemId };
+
+/** Three things to choose from on the way down: health, experience, or something for the pack. */
+export function upgradeChoices(c: RunCarry, roll: () => number): RunUpgrade[] {
+  const out: RunUpgrade[] = [{ kind: "hp", name: "Vitality", line: "+5 max health, and healed to full" }];
+  const need = TUNING.levelXp[c.level - 1];
+  out.push(need !== undefined ? { kind: "xp", name: "Insight", line: `A level: +${TUNING.hpPerLevel} max health, +${TUNING.dmgPerLevel} damage` } : { kind: "dmg", name: "Hard Lessons", line: "+3 damage" });
+  const full = c.items.every((i) => i !== null);
+  const pool = ITEM_LIST.filter((it) => (full ? it.instant : true));
+  const bag: ItemId[] = [];
+  for (const it of pool) for (let i = 0; i < it.weight; i++) bag.push(it.id);
+  const item = bag[Math.floor(roll() * bag.length)];
+  out.push({ kind: "item", name: ITEMS[item].name, line: ITEMS[item].desc, item });
+  return out;
+}
+
+export function applyRunUpgrade(c: RunCarry, u: RunUpgrade): RunCarry {
+  const n: RunCarry = { ...c, items: c.items.map((i) => (i ? { ...i } : null)) };
+  if (u.kind === "hp") {
+    n.maxHp += 5;
+    n.hp = n.maxHp;
+  } else if (u.kind === "xp") {
+    const need = TUNING.levelXp[n.level - 1];
+    if (need !== undefined) {
+      n.xp = Math.max(n.xp, need);
+      n.level++;
+      n.maxHp += TUNING.hpPerLevel;
+      n.hp = Math.min(n.maxHp, n.hp + TUNING.hpPerLevel);
+      n.dmg += TUNING.dmgPerLevel;
+    }
+  } else if (u.kind === "dmg") {
+    n.dmg += 3;
+  } else if (u.kind === "item") {
+    const id = u.item;
+    if (id === "oil") n.lantern = Math.min(6, n.lantern + 1);
+    else if (id === "whetstone") n.dmg += 2;
+    else if (id === "plate") {
+      n.maxHp += 4;
+      n.hp = Math.min(n.maxHp, n.hp + 4);
+    } else {
+      const slot = n.items.findIndex((i) => i === null);
+      if (slot >= 0) n.items[slot] = { uid: nid(), id };
+    }
+  }
+  return n;
+}
+
 export function carryOf(s: GameState): RunCarry {
   const p = s.player;
   return { hp: p.hp, maxHp: p.maxHp, dmg: p.dmg, reach: p.reach, lantern: p.lantern, level: p.level, xp: p.xp, items: s.items.map((i) => (i ? { ...i } : null)) };
 }
 
-/** Bigger, meaner floors the deeper you go. */
+/** Small, gentle floors first; bigger and meaner the deeper you go. */
+const SIZES = [13, 15, 15, 17, 17, 19, 19, 21, 21, 23, 23, 25, 25, 27];
 function floorPatch(floor: number, theme: ThemeId): Partial<typeof TUNING> {
   const f = Math.max(1, floor);
-  const size = Math.min(27, 19 + 2 * Math.floor((f - 1) / 2));
-  const k = (size - 19) / 2; // 0, 1, 2, ...
+  const size = SIZES[Math.min(SIZES.length - 1, f - 1)];
+  const k = (size - 13) / 2; // 0, 1, 2, ...
   const th = THEMES[theme];
-  const grow = 1 + (f - 1) * 0.12;
+  const grow = 0.5 + (f - 1) * 0.2;
+  // the first floors only have vermin; goblins from floor 3, the dead from floor 4
+  const allowed = (kind: EnemyKind) => (kind === "goblin" ? f >= 3 : kind === "skeleton" ? f >= 4 : true);
+  const plan = th.plan.map((p) => ({ ...p, kind: allowed(p.kind) ? p.kind : (p.kind === "skeleton" && f >= 3 ? "goblin" : "rat") as EnemyKind, count: Math.max(1, Math.round(p.count * grow)), min: Math.min(p.min, 3 + k * 2) }));
   return {
     mazeSize: size,
-    rooms: 3 + Math.min(3, k),
-    loops: 10 + k * 2,
-    routeMin: 22 + k * 4,
-    routeMax: 34 + k * 6,
-    traps: Math.min(12, 3 + Math.floor(f / 3) + th.traps),
-    chests: Math.min(6, 3 + Math.floor(f / 3) + th.chests),
-    routeEncounters: Math.min(9, 5 + Math.floor(f / 2)),
-    spawnPlan: th.plan.map((p) => ({ ...p, count: Math.max(1, Math.round(p.count * grow)) })),
-    guardianHp: 26 + f * 4,
-    guardianDmg: 3 + Math.floor(f / 3),
+    rooms: Math.min(5, 1 + Math.floor(k / 1.5)),
+    loops: 6 + k * 2,
+    routeMin: 10 + k * 3,
+    routeMax: 18 + k * 4,
+    graceZone: Math.min(5, 3 + Math.floor(k / 2)),
+    encounterSpacing: Math.min(4, 2 + Math.floor(k / 2)),
+    traps: Math.min(12, 1 + Math.floor(f / 2) + (f >= 3 ? th.traps : 0)),
+    chests: Math.min(6, 2 + Math.floor(f / 3) + th.chests),
+    routeEncounters: Math.min(9, 2 + Math.floor(f / 2)),
+    spawnPlan: plan,
+    guardianHp: 10 + f * 7,
+    guardianDmg: 2 + Math.floor(f / 2),
   };
 }
 
@@ -297,7 +355,10 @@ export function createGame(dateKey: string, cls?: ClassId, mode: GameMode = "dai
     const s = withTuning(floorPatch(endless.floor, endless.theme), () => buildGame(dateKey, cls, mode, `endless::${endless.seed}::${endless.floor}`));
     s.floor = endless.floor;
     s.theme = endless.theme;
-    s.floorTier = Math.floor((endless.floor - 1) / 3);
+    s.floorTier = Math.max(0, Math.floor((endless.floor - 3) / 2));
+    s.keeperBonus = endless.floor <= 2 ? -7 : endless.floor <= 4 ? -4 : 0;
+    // Survey is a map of the whole floor: over a long run one use per floor is plenty
+    if (s.cls === "explorer") s.charges = Math.min(s.charges, 1);
     // deeper floors breed tougher things
     for (const e of s.enemies) {
       if (e.kind === "guardian") continue;
@@ -399,6 +460,7 @@ function buildGame(dateKey: string, cls: ClassId | undefined, mode: GameMode, se
     floor: 1,
     theme: null,
     floorTier: 0,
+    keeperBonus: 0,
     mod: mode === "daily" ? activeMod(dateKey)?.id ?? null : null,
     shrine: null,
     openShrine: false,
@@ -947,7 +1009,7 @@ function spawnKeeper(s: GameState) {
   const pool = onRoute.length ? onRoute : cands;
   const i = pool[s.rng.int(pool.length)];
   const k = makeEnemy("keeper", i % s.w, (i / s.w) | 0, 0, "ascent");
-  k.hp = k.maxHp = TUNING.keeperHp + s.floorTier * 3;
+  k.hp = k.maxHp = Math.max(6, TUNING.keeperHp + s.floorTier * 3 + s.keeperBonus);
   k.dmg += Math.floor(s.floorTier / 2);
   k.awake = true;
   s.enemies.push(k);

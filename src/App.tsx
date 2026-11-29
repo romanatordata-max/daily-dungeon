@@ -4,10 +4,11 @@ import { GameView } from "./components/GameView";
 import { Hero } from "./components/Hero";
 import { Title } from "./components/Title";
 import { TrophyCase } from "./components/TrophyCase";
-import { THEME_IDS, carryOf, classFor, type GameMode, type GameState, type ThemeId } from "./game/engine";
+import { THEME_IDS, applyRunUpgrade, carryOf, upgradeChoices, classFor, type RunUpgrade, type GameMode, type GameState, type ThemeId } from "./game/engine";
 import { ClassPick, FloorCleared, RunOver, RunTitle, saveBest, type RunState } from "./components/RunScreens";
 import { todayKey } from "./game/rng";
 import { hasTrophy, loadTrophies, saveTrophy, type Trophy } from "./game/trophies";
+import { dayResult } from "./game/history";
 
 type Screen = "title" | "hero" | "play" | "trophies" | "pick" | "between" | "over";
 
@@ -53,6 +54,7 @@ export default function App() {
   const [run, setRun] = useState<RunState | null>(null);
   const [nextTheme, setNextTheme] = useState<ThemeId>("ossuary");
   const [over, setOver] = useState<{ cause: string; record: boolean } | null>(null);
+  const [choices, setChoices] = useState<RunUpgrade[]>([]);
   const [trophies, setTrophies] = useState<Trophy[]>([]);
   const [soundOn, setSoundOn] = useState(true);
   const [dark, setDark] = useState(false);
@@ -118,6 +120,7 @@ export default function App() {
       const r: RunState = { ...run, kills: run.kills + s.stats.kills, turns: run.turns + s.turn };
       if (s.status === "won") {
         r.carry = carryOf(s);
+        setChoices(upgradeChoices(r.carry, Math.random));
         r.relics = [...run.relics, run.dateKey];
         const nx = drawTheme(run.bag, run.theme);
         setNextTheme(nx.theme);
@@ -134,11 +137,11 @@ export default function App() {
     [run, fadeTo]
   );
 
-  const descend = useCallback(() => {
+  const descend = useCallback((u: RunUpgrade) => {
     if (!run) return;
     sfx.play("ui");
     fadeTo(() => {
-      setRun({ ...run, floor: run.floor + 1, theme: nextTheme, dateKey: randomDateKey() });
+      setRun({ ...run, carry: run.carry ? applyRunUpgrade(run.carry, u) : null, floor: run.floor + 1, theme: nextTheme, dateKey: randomDateKey() });
       setRunId((n) => n + 1);
       setScreen("play");
     });
@@ -184,10 +187,26 @@ export default function App() {
       {ENDLESS && screen === "title" && (
         <div className="h-full overflow-y-auto dd-scroll">
           <RunTitle
+            dateKey={dateKey}
+            dailyDone={!!dayResult(dateKey)}
             onBegin={() => {
               sfx.init();
               sfx.play("ui");
               setScreen("pick");
+            }}
+            onDaily={() => {
+              sfx.init();
+              sfx.play("ui");
+              setRun(null);
+              setMode("daily");
+              setScreen("hero");
+            }}
+            onGauntlet={() => {
+              sfx.init();
+              sfx.play("ui");
+              setRun(null);
+              setMode("gauntlet");
+              setScreen("hero");
             }}
           />
         </div>
@@ -199,7 +218,7 @@ export default function App() {
       )}
       {screen === "between" && run && (
         <div className="h-full overflow-y-auto dd-scroll">
-          <FloorCleared run={run} next={nextTheme} onDescend={descend} />
+          <FloorCleared run={run} next={nextTheme} choices={choices} onDescend={descend} />
         </div>
       )}
       {screen === "over" && run && over && (

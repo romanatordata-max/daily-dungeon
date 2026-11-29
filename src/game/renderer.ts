@@ -1279,7 +1279,7 @@ export class Renderer {
   }
 
   private entrance(g: GameState, x: number, z: number, L: LightSample, time: number, hasRelic: boolean) {
-    void g;
+    if (g.mode === "endless") return this.shaftDown(x, z, L, time, hasRelic);
     const cx = x + 0.5;
     const cz = z + 0.5;
     const p = 0.6 + Math.sin(time * 1.4) * 0.14;
@@ -1328,6 +1328,68 @@ export class Renderer {
       this.skinnedBox(-3.6 * V + off, y, -0.45 * V, 3.6 * V + off, y + 0.8 * V, 0.45 * V, rung, L, 0.42, false, "rgba(20,12,6,0.75)", R);
     }
     this.addGlow(cx, 0.97, cz, 0.6, hasRelic ? "#ffe6a8" : "#bfe2ff", 0.4 + p * 0.18);
+  }
+
+  /**
+   * Endless runs: the way on is down. A square hole in the floor with a stone lip, a rope ladder
+   * dropping into it from a crossbeam, and light welling up out of the floor below.
+   */
+  private shaftDown(x: number, z: number, L: LightSample, time: number, hasRelic: boolean) {
+    const cx = x + 0.5;
+    const cz = z + 0.5;
+    const p = 0.6 + Math.sin(time * 1.3) * 0.15;
+    const q = hasRelic ? 0.5 + 0.5 * Math.sin(time * 2.6) : 0;
+    const warm = hasRelic;
+    const lit = (c: RGB) => (f: number) => this.tint(c, L.lantern, L.amb, f, L.d, L.sight, 0.05);
+    const H = 0.3;
+    const sq = (r: number, y: number, c: string) => this.poly([this.toCam(cx - r, y, cz - r), this.toCam(cx + r, y, cz - r), this.toCam(cx + r, y, cz + r), this.toCam(cx - r, y, cz + r)], c);
+    // light spilling onto the floor around the hole
+    sq(0.48, 0.008, warm ? `rgba(255,200,110,${(0.14 + q * 0.08).toFixed(3)})` : `rgba(150,196,226,${(0.07 + p * 0.04).toFixed(3)})`);
+    // the hole, glowing from far below
+    sq(H, 0.011, "rgba(3,3,5,0.97)");
+    sq(H * 0.62, 0.012, warm ? `rgba(255,214,140,${(0.28 + q * 0.2).toFixed(3)})` : `rgba(140,190,230,${(0.14 + p * 0.08).toFixed(3)})`);
+    sq(H * 0.28, 0.013, warm ? `rgba(255,244,210,${(0.45 + q * 0.2).toFixed(3)})` : `rgba(200,230,255,${(0.22 + p * 0.1).toFixed(3)})`);
+    // the stone lip
+    const stone = lit([92, 88, 84]);
+    const e = 0.05;
+    this.box(cx - H - e, 0, cz - H - e, cx + H + e, 0.04, cz - H, stone);
+    this.box(cx - H - e, 0, cz + H, cx + H + e, 0.04, cz + H + e, stone);
+    this.box(cx - H - e, 0, cz - H, cx - H, 0.04, cz + H, stone);
+    this.box(cx + H, 0, cz - H, cx + H + e, 0.04, cz + H, stone);
+    // the light shaft rising out of it, turned to face you
+    const rot = this.faceRot(cx, cz);
+    const beam = (w: number, top: number, c: string) => {
+      const a = { x: cx - rot.cos * w, z: cz + rot.sin * w };
+      const b = { x: cx + rot.cos * w, z: cz - rot.sin * w };
+      this.poly([this.toCam(a.x, 0.012, a.z), this.toCam(b.x, 0.012, b.z), this.toCam(b.x, top, b.z), this.toCam(a.x, top, a.z)], c);
+    };
+    beam(H * 0.9, 0.95, warm ? `rgba(255,206,130,${(0.08 + q * 0.05).toFixed(3)})` : `rgba(160,205,240,${(0.05 + p * 0.02).toFixed(3)})`);
+    beam(H * 0.45, 0.8, warm ? `rgba(255,236,190,${(0.1 + q * 0.06).toFixed(3)})` : `rgba(200,228,255,${(0.06 + p * 0.03).toFixed(3)})`);
+    // crossbeam on two posts, and the rope ladder hanging from it into the dark
+    const wood = lit([110, 78, 50]);
+    const R = { ex: cx, ez: cz, sin: rot.sin, cos: rot.cos };
+    this.box(-H - 0.04, 0, -0.03, -H + 0.02, 0.62, 0.03, wood, "rgba(20,12,6,0.75)", R);
+    this.box(H - 0.02, 0, -0.03, H + 0.04, 0.62, 0.03, wood, "rgba(20,12,6,0.75)", R);
+    this.box(-H - 0.06, 0.58, -0.035, H + 0.06, 0.64, 0.035, wood, "rgba(20,12,6,0.75)", R);
+    const sway = Math.sin(time * 0.9) * 0.4 * V;
+    const rope = { front: this.skins.rope, side: this.skins.rope, top: this.skins.rope };
+    const rung = { front: this.skins.rung, side: this.skins.rung, top: this.skins.rung };
+    const segs = 6;
+    for (const sx of [-3.4, 2.9]) {
+      for (let k = 0; k < segs; k++) {
+        const y1 = 0.58 - (0.58 * k) / segs;
+        const y0 = 0.58 - (0.58 * (k + 1)) / segs;
+        const off = sway * (1 - y0 / 0.58); // the foot swings, the top is tied
+        this.skinnedBox(sx * V + off, y0, -0.25 * V, (sx + 0.5) * V + off, y1, 0.25 * V, rope, L, 0.38, false, "rgba(20,12,6,0.7)", R);
+      }
+    }
+    for (let k = 0; k < 4; k++) {
+      const y = 0.5 - k * 3 * V;
+      const off = sway * (1 - y / 0.58);
+      this.skinnedBox(-3.6 * V + off, y, -0.45 * V, 3.6 * V + off, y + 0.8 * V, 0.45 * V, rung, L, 0.42, false, "rgba(20,12,6,0.75)", R);
+    }
+    this.addGlow(cx, 0.05, cz, 0.8, warm ? "#ffd27a" : "#9fd0ff", warm ? 0.45 + q * 0.2 : 0.22 + p * 0.08);
+    this.addGlow(cx, 0.45, cz, 0.55, warm ? "#ffe6a8" : "#bfe2ff", warm ? 0.2 + q * 0.1 : 0.1);
   }
 
   /** Grit pouring from the ceiling over a passage that is about to close. */

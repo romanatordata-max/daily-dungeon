@@ -223,7 +223,7 @@ export function play(date: string, bot: Bot, seed?: number, mode: GameMode = "da
     if (!s.relicTaken) {
       const seenWalk = (i: number) => s.seen[i] === 1 && walkable(s, i, false);
       if (bot === "greedy") {
-        const unopened = new Set(s.chests.filter((c) => !c.opened && s.seen[idx(s, c.x, c.z)]).map((c) => idx(s, c.x, c.z)));
+        const unopened = new Set(s.chests.filter((c) => !c.opened && s.seen[idx(s, c.x, c.z)] && s.tiles[idx(s, c.x, c.z)] !== TILE.WALL).map((c) => idx(s, c.x, c.z)));
         if (unopened.size) dir = stepSafe(s, (i) => unopened.has(i), seenWalk);
       }
       if (dir < 0 && s.seen[relicI]) dir = stepSafe(s, (i) => i === relicI, seenWalk);

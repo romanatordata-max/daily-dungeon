@@ -380,3 +380,44 @@ function Settings({ dateKey, onDateChange, soundOn, onToggleSound }: { dateKey: 
     </div>
   );
 }
+
+/** The Gauntlet button with its own countdown and locked card, for menus other than the daily title. */
+export function GauntletEntry({ dateKey, onGauntlet }: { dateKey: string; onGauntlet: () => void }) {
+  const [now, setNow] = useState(() => new Date());
+  const [card, setCard] = useState(false);
+  useEffect(() => {
+    const t = window.setInterval(() => setNow(new Date()), 30000);
+    return () => window.clearInterval(t);
+  }, []);
+  const gOpen = isSunday(dateKey);
+  const gDone = gOpen ? dayResult(runKey(dateKey, "gauntlet")) : null;
+  return (
+    <>
+      <button
+        onClick={gOpen ? onGauntlet : () => setCard(true)}
+        className="dd-gauntlet group relative flex w-full items-center justify-center gap-2 overflow-hidden px-3 py-2.5"
+      >
+        {gOpen ? <span className="font-pixel text-[12px] text-[#ff5a4a]">⚔</span> : <IconLock className="h-3.5 w-3.5 text-[#ff5a4a]" />}
+        <span className="font-pixel text-[12px] tracking-[0.18em] text-[#ff6a5a]" style={{ textShadow: "2px 2px 0 #07090c" }}>
+          THE GAUNTLET
+        </span>
+        <span
+          className={`ml-1 border-2 border-[#07090c] px-1.5 py-0.5 font-pixel text-[9px] tracking-wider ${gOpen && !gDone ? "dd-blink-soft" : ""}`}
+          style={{ background: "#2a0806", color: "#ff3b2f", boxShadow: "inset 0 0 0 1px #7a1a14", textShadow: "1px 1px 0 #07090c" }}
+        >
+          {gOpen ? (gDone ? (gDone.won ? "SURVIVED" : "FELL") + " · PRACTICE" : `CLOSES ${countdown(gauntletClosesIn(now)).toUpperCase()}`) : countdown(gauntletOpensIn(now, dateKey)).toUpperCase()}
+        </span>
+      </button>
+      {card && (
+        <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/80 p-3 backdrop-blur-[2px] sm:items-center" onClick={() => setCard(false)}>
+          <PixPanel scale={3} className="dd-pop max-h-[86vh] w-full max-w-sm overflow-y-auto px-2 py-1 dd-scroll" onClick={(e) => e.stopPropagation()}>
+            <GauntletCard opensIn={countdown(gauntletOpensIn(now, dateKey)).toUpperCase()} />
+            <button onClick={() => setCard(false)} className="dd-pixbtn mt-5 w-full py-3 font-pixel text-[10px] tracking-widest text-bone">
+              I'LL BE BACK
+            </button>
+          </PixPanel>
+        </div>
+      )}
+    </>
+  );
+}
