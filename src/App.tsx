@@ -58,6 +58,7 @@ export default function App() {
   const [nextTheme, setNextTheme] = useState<ThemeId>("ossuary");
   const [over, setOver] = useState<{ cause: string; record: boolean; prof: ProfAward } | null>(null);
   const [choices, setChoices] = useState<RunUpgrade[]>([]);
+  const [interlude, setInterlude] = useState<{ text: string; show: boolean } | null>(null);
   const [restore, setRestore] = useState<GameState | undefined>(undefined);
   const [saved, setSaved] = useState(() => loadRun<RunState>());
   const [trophies, setTrophies] = useState<Trophy[]>([]);
@@ -146,7 +147,20 @@ export default function App() {
         setChoices(ch);
         saveRun({ run: r, where: "between", between: { choices: ch, nextTheme: nx.theme } });
         setRun(r);
-        fadeTo(() => setScreen("between"));
+        // Old Maw's parting line stays on screen while the dungeon fades out, lingers on black, then goes
+        const line = (s as GameState & { _parting?: string | null })._parting ?? s.maw.caption?.text ?? null;
+        setInterlude(line ? { text: line, show: true } : null);
+        setFadeMs(1300);
+        setDark(true);
+        window.setTimeout(() => setInterlude((v) => (v ? { ...v, show: false } : v)), 1300 + 1700);
+        window.setTimeout(() => {
+          setScreen("between");
+          setInterlude(null);
+          window.setTimeout(() => {
+            setFadeMs(1200);
+            setDark(false);
+          }, 250);
+        }, 1300 + 1700 + 700);
       } else {
         clearRun();
         setSaved(null);
@@ -401,6 +415,16 @@ export default function App() {
         </div>
       )}
 
+      {interlude && (
+        <div className="pointer-events-none fixed inset-x-0 top-[30%] z-[101] flex justify-center px-6">
+          <p
+            className="text-center font-lore text-3xl italic tracking-wide text-[#e8a593] sm:text-4xl"
+            style={{ textShadow: "0 2px 18px rgba(0,0,0,0.95), 0 0 30px rgba(201,96,78,0.45)", opacity: interlude.show ? 1 : 0, transition: "opacity 700ms ease" }}
+          >
+            {interlude.text}
+          </p>
+        </div>
+      )}
       <div
         className="pointer-events-none fixed inset-0 z-[100] bg-black"
         style={{ opacity: dark ? 1 : 0, transition: `opacity ${fadeMs}ms cubic-bezier(0.45, 0, 0.55, 1)` }}

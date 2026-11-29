@@ -570,7 +570,15 @@ export function GameView({
     if (s.status !== "playing" && s.mode === "endless") {
       if (!reported.current) {
         reported.current = true;
-        window.setTimeout(() => onFloorDone?.(s), s.status === "won" ? 900 : 1600);
+        window.setTimeout(() => {
+          // the app carries Old Maw's parting line over the fade, so hand it over cleanly
+          const line = s.maw.caption;
+          if (s.status === "won") {
+            s.maw.caption = null;
+            force();
+          }
+          onFloorDone?.(Object.assign(s, { _parting: line?.text ?? null }));
+        }, s.status === "won" ? 1900 : 1600);
       }
       return;
     }
