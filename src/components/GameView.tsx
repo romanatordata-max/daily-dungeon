@@ -776,18 +776,30 @@ export function GameView({
             );
           })()}
 
-          {/* compass */}
-          <div className="dd-panel pointer-events-auto hidden items-center gap-2 px-3 py-2 md:flex">
-            {["N", "E", "S", "W"].map((d, i) => (
+          {/* compass: the rose turns as you do; the letter under the pointer is the way you face */}
+          <div className="pointer-events-none mr-auto mt-0.5" title={`facing ${DIR_NAMES[s.player.dir]}`} aria-label={`facing ${DIR_NAMES[s.player.dir]}`}>
+            <PixSlot size={46} ring="#5d6a78">
               <span
-                key={d}
-                className="font-pixel text-[11px] transition-colors"
-                style={{ color: i === s.player.dir ? accent : "#3d454f", textShadow: i === s.player.dir ? `0 0 10px ${accent}` : undefined }}
-              >
-                {d}
+                className="absolute left-1/2 top-[3px] h-0 w-0 -translate-x-1/2"
+                style={{ borderLeft: "4px solid transparent", borderRight: "4px solid transparent", borderTop: `5px solid ${accent}`, filter: "drop-shadow(0 1px 0 #000)" }}
+              />
+              <span className="absolute inset-[6px] transition-transform duration-200 ease-out" style={{ transform: `rotate(${-dirAccum.current * 90}deg)` }}>
+                {(["N", "E", "S", "W"] as const).map((d, i) => (
+                  <span
+                    key={d}
+                    className="absolute left-1/2 top-1/2 font-pixel text-[9px] leading-none"
+                    style={{
+                      transform: `translate(-50%, -50%) rotate(${i * 90}deg) translateY(-11px) rotate(${-i * 90 + dirAccum.current * 90}deg)`,
+                      color: d === "N" ? "#ff6a5c" : i === s.player.dir ? "#efe3c8" : "#6b7683",
+                      textShadow: "1px 1px 0 #000",
+                    }}
+                  >
+                    {d}
+                  </span>
+                ))}
+                <span className="absolute left-1/2 top-1/2 h-[3px] w-[3px] -translate-x-1/2 -translate-y-1/2 bg-[#8f9aa6]" />
               </span>
-            ))}
-            <span className="ml-1 border-l border-stone/40 pl-2 font-mono text-[10px] text-stonelit">facing {DIR_NAMES[s.player.dir]}</span>
+            </PixSlot>
           </div>
 
           {/* pause */}
