@@ -105,11 +105,6 @@ export function RunTitle({
           <br />
           {rich("How *deep* can you go?", HI.bone)}
         </p>
-        <span className="mt-3 inline-block border-2 border-[#07090c] bg-[#2a2116] px-2 py-0.5" style={{ boxShadow: "inset 0 0 0 1px #c9922e" }}>
-          <PixTitle color={HI.amber}>
-            <span className="text-[8px] tracking-[0.25em]">ENDLESS · PREVIEW BUILD</span>
-          </PixTitle>
-        </span>
       </div>
 
       <div className="flex-1 py-4" />
