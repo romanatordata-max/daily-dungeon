@@ -138,9 +138,13 @@ export function RunTitle({
             </span>
           )}
         </button>
-        <button onClick={onDaily} className="dd-pixbtn flex w-full items-center justify-center gap-2 px-3 py-2.5 font-pixel text-[11px] tracking-[0.18em] text-bone">
+        <button
+          onClick={onDaily}
+          className="dd-pixbtn flex w-full items-center justify-center gap-2 px-3 py-2.5 font-pixel text-[11px] tracking-[0.18em]"
+          style={{ color: HI.frost, background: "linear-gradient(#18253a, #101826)", boxShadow: "inset 0 0 0 2px #2c4a78, inset 0 3px 0 #3d6aa8, inset 0 -3px 0 #0b1220", textShadow: "1px 1px 0 #07090c" }}
+        >
           DAILY DESCENT
-          <span className="ml-1 border-2 border-[#07090c] bg-[#0b0d10] px-1.5 py-0.5 text-[8px]" style={{ color: dailyDone ? "#8f9aa6" : HI.amber }}>
+          <span className="ml-1 border-2 border-[#07090c] bg-[#0b0d10] px-1.5 py-0.5 text-[8px]" style={{ color: dailyDone ? "#8f9aa6" : HI.frost }}>
             {dailyDone ? "DONE · PRACTICE" : "TODAY"}
           </span>
         </button>
