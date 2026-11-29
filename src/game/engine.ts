@@ -195,7 +195,7 @@ export type RunUpgrade = (
 ) & { price: number };
 
 /** The pedlar's tray: health, experience, and two things for the pack. */
-export function upgradeChoices(c: RunCarry, roll: () => number, floor = 1): RunUpgrade[] {
+export function upgradeChoices(c: RunCarry, roll: () => number, floor = 1, discount = 0): RunUpgrade[] {
   const f = Math.max(1, floor);
   const out: RunUpgrade[] = [{ kind: "hp", name: "Vitality", line: "+5 max health, and 10 health back", price: 20 + 2 * f }];
   const need = TUNING.endlessLevelXp[c.level - 1];
@@ -215,12 +215,13 @@ export function upgradeChoices(c: RunCarry, roll: () => number, floor = 1): RunU
     picked.push(item);
     out.push({ kind: "item", name: ITEMS[item].name, line: ITEMS[item].desc, item, price: ITEMS[item].instant ? 20 + 2 * f : 10 + f });
   }
+  if (discount > 0) for (const u of out) u.price = Math.max(1, Math.round(u.price * (1 - discount)));
   return out;
 }
 
 /** What it costs to have the pedlar turn out a fresh tray (dearer each time on the same rope). */
-export function rerollPrice(floor: number, times: number): number {
-  return 6 + Math.max(1, floor) + 4 * times;
+export function rerollPrice(floor: number, times: number, discount = 0): number {
+  return Math.max(1, Math.round((6 + Math.max(1, floor) + 4 * times) * (1 - discount)));
 }
 
 export function applyRunUpgrade(c: RunCarry, u: RunUpgrade): RunCarry {

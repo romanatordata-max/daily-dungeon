@@ -154,7 +154,7 @@ export default function App() {
         const nx = drawTheme(run.bag, run.theme);
         setNextTheme(nx.theme);
         r.bag = nx.bag;
-        const ch = upgradeChoices(r.carry, Math.random, run.floor + 1);
+        const ch = upgradeChoices(r.carry, Math.random, run.floor + 1, runPerks().discount);
         setChoices(ch);
         saveRun({ run: r, where: "between", between: { choices: ch, nextTheme: nx.theme } });
         setRun(r);
@@ -193,10 +193,10 @@ export default function App() {
     (times: number) => {
       setRun((r) => {
         if (!r || !r.carry) return r;
-        const price = times === 0 && runPerks().tray ? 0 : rerollPrice(r.floor + 1, times);
+        const price = rerollPrice(r.floor + 1, times, runPerks().discount);
         if (r.carry.gold < price) return r;
         const n = { ...r, carry: { ...r.carry, gold: r.carry.gold - price } };
-        const ch = upgradeChoices(n.carry!, Math.random, r.floor + 1);
+        const ch = upgradeChoices(n.carry!, Math.random, r.floor + 1, runPerks().discount);
         setChoices(ch);
         track("shop_reroll", { floor: r.floor, price, times: times + 1, gold_before: r.carry.gold });
         saveRun({ run: n, where: "between", between: { choices: ch, nextTheme } });

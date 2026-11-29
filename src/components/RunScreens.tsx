@@ -334,8 +334,8 @@ function RelicRow({ keys }: { keys: string[] }) {
 export function FloorCleared({ run, next, choices, onBuy, onReroll, onDescend, onSaveQuit }: { run: RunState; next: ThemeId; choices: RunUpgrade[]; onBuy: (u: RunUpgrade) => void; onReroll: (times: number) => void; onDescend: () => void; onSaveQuit: () => void }) {
   const [bought, setBought] = useState<number[]>([]);
   const [rolls, setRolls] = useState(0);
-  const freeTray = rolls === 0 && runPerks().tray;
-  const rollPrice = freeTray ? 0 : rerollPrice(run.floor + 1, rolls);
+  const discount = runPerks().discount;
+  const rollPrice = rerollPrice(run.floor + 1, rolls, discount);
   const gold = run.carry?.gold ?? 0;
   const nextMod = modForFloor(run, run.floor + 1);
   const got = relicOf({ dateKey: run.relics[run.relics.length - 1], mode: "endless" });
@@ -365,6 +365,7 @@ export function FloorCleared({ run, next, choices, onBuy, onReroll, onDescend, o
         <div className="flex items-center justify-between px-1">
           <PixTitle color={HI.amber}>
             <span className="text-[10px] tracking-[0.25em]">THE PEDLAR ON THE ROPE</span>
+            {discount > 0 && <span className="ml-2 text-[9px] text-[#9fc48a]">−{Math.round(discount * 100)}%</span>}
           </PixTitle>
           <span className="border-2 border-[#07090c] bg-[#2a2116] px-2 py-0.5 font-pixel text-[11px] text-[#ffd27a]" style={{ boxShadow: "inset 0 0 0 1px #c9922e" }}>
             ◆ {gold}
@@ -421,7 +422,7 @@ export function FloorCleared({ run, next, choices, onBuy, onReroll, onDescend, o
           className="dd-pixbtn mt-2 flex w-full items-center justify-center gap-2 py-2 font-pixel text-[10px] tracking-widest text-[#ffd27a] disabled:opacity-50"
         >
           <span>NEW TRAY</span>
-          <span style={{ color: gold < rollPrice ? "#ff6a5c" : "#ffd27a" }}>{freeTray ? "FREE" : `◆ ${rollPrice}`}</span>
+          <span style={{ color: gold < rollPrice ? "#ff6a5c" : "#ffd27a" }}>◆ {rollPrice}</span>
         </button>
         <p className="mt-1.5 text-center font-mono text-[10px] text-[#6b7683]">{rich("Kills drop ^gold^. Buy what you can afford, ask for a new tray, or move on.", HI.bone)}</p>
       </div>
