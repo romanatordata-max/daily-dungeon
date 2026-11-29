@@ -18,9 +18,9 @@ export interface PerkDef {
 }
 
 export const PERKS: PerkDef[] = [
-  { id: "hp", name: "Thick Blood", line: "Start every run with +5 max health.", prices: [10, 20, 30, 45, 60, 80] },
-  { id: "gold", name: "Grave Purse", line: "Start every run with 15 gold.", prices: [15, 30, 50] },
-  { id: "salve", name: "Mourner's Gift", line: "Start with a Healing Salve. Each rank after that makes every salve heal 25% more.", prices: [20, 30, 45, 60] },
+  { id: "hp", name: "Thick Blood", line: "Each rank: start every run with +4 max health.", prices: [8, 14, 20, 28, 36, 46, 58, 72] },
+  { id: "gold", name: "Grave Purse", line: "Each rank: start every run with 8 more gold.", prices: [8, 12, 18, 24, 32, 40, 50, 62] },
+  { id: "salve", name: "Mourner's Gift", line: "Start with a Healing Salve. Each rank after that makes every salve heal 10% more.", prices: [15, 20, 28, 36, 46, 58, 72, 88] },
   { id: "tray", name: "The Pedlar's Favour", line: "Each rank takes 5% off everything the pedlar sells, rerolls included.", prices: [50, 70, 95, 125, 160, 200, 245, 300] },
 ];
 
@@ -136,5 +136,5 @@ export function buyHero(c: ClassId): boolean {
 export function runPerks(): { hp: number; gold: number; salve: boolean; salveBoost: number; discount: number } {
   const p = load().perks;
   const s = p.salve ?? 0;
-  return { hp: 5 * (p.hp ?? 0), gold: 15 * (p.gold ?? 0), salve: s > 0, salveBoost: Math.max(0, s - 1) * 0.25, discount: 0.05 * (p.tray ?? 0) };
+  return { hp: 4 * (p.hp ?? 0), gold: 8 * (p.gold ?? 0), salve: s > 0, salveBoost: Math.max(0, s - 1) * 0.1, discount: 0.05 * (p.tray ?? 0) };
 }
