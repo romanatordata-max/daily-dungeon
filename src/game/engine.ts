@@ -176,10 +176,11 @@ export const THEMES: Record<ThemeId, { name: string; line: string; plan: { kind:
 export const THEME_IDS = Object.keys(THEMES) as ThemeId[];
 
 /** How deep you are: each band of floors has its own places to fall into. */
-export const BANDS: { id: "mouth" | "throat" | "gut"; name: string; from: number; themes: ThemeId[] }[] = [
-  { id: "mouth", name: "The Mouth", from: 1, themes: ["drowned", "warrens"] },
-  { id: "throat", name: "The Throat", from: 5, themes: ["ossuary", "holds"] },
-  { id: "gut", name: "The Gut", from: 10, themes: ["gut"] },
+export const BANDS: { id: "mouth" | "throat" | "gut"; name: string; from: number; len: number; themes: ThemeId[] }[] = [
+  { id: "mouth", name: "The Mouth", from: 1, len: 8, themes: ["drowned", "warrens"] },
+  { id: "throat", name: "The Throat", from: 9, len: 10, themes: ["ossuary", "holds"] },
+  // the Gut has no bottom: its twists come round every ten floors
+  { id: "gut", name: "The Gut", from: 19, len: 10, themes: ["gut"] },
 ];
 
 export function bandFor(floor: number) {
@@ -188,12 +189,18 @@ export function bandFor(floor: number) {
   return b;
 }
 
-/** Every third floor of a band carries a twist. Returns which twist in the run's order (0, 1, 2...), or null. */
+/** Is this floor halfway through its band, or the band's last floor? */
+function twistFloor(f: number): boolean {
+  const b = bandFor(f);
+  const k = ((f - b.from) % b.len) + 1;
+  return k === Math.floor(b.len / 2) || k === b.len;
+}
+
+/** Each band has a twist halfway down and on its last floor. Returns which twist in the run's order (0, 1, 2...), or null. */
 export function modSlot(floor: number): number | null {
   let n = -1;
   for (let f = 1; f <= floor; f++) {
-    const k = f - bandFor(f).from + 1;
-    if (k % 3 === 0) {
+    if (twistFloor(f)) {
       n++;
       if (f === floor) return n;
     }
@@ -226,7 +233,7 @@ export interface EndlessOpts {
   floor: number;
   theme: ThemeId;
   carry: RunCarry | null;
-  /** Every third floor of a band carries one of the weekly modifiers. */
+  /** A band's middle and last floors carry one of the weekly modifiers. */
   mod?: ModId | null;
   /** Bone Altar upgrades, applied once at the top of a run. */
   perks?: { hp: number; gold: number; salve: boolean; salveBoost?: number };
@@ -327,7 +334,7 @@ function floorPatch(floor: number, theme: ThemeId): Partial<typeof TUNING> {
   const th = THEMES[theme];
   const grow = 0.5 + (f - 1) * 0.2;
   // the first floors only have vermin; goblins from floor 3, the dead from floor 4
-  const allowed = (kind: EnemyKind) => (kind === "goblin" ? f >= 3 : kind === "skeleton" ? f >= 4 : kind === "worm" ? f >= 10 : true);
+  const allowed = (kind: EnemyKind) => (kind === "goblin" ? f >= 3 : kind === "skeleton" ? f >= 4 : kind === "worm" ? bandFor(f).id === "gut" : true);
   const plan = th.plan.map((p) => ({ ...p, kind: allowed(p.kind) ? p.kind : (p.kind === "skeleton" && f >= 3 ? "goblin" : "rat") as EnemyKind, count: Math.max(1, Math.round(p.count * grow)), min: Math.min(p.min, 3 + k * 2) }));
   return {
     mazeSize: size,
@@ -508,7 +515,7 @@ function placeAcid(s: GameState, rng: RNG) {
   const de = s.maze.distFromEntrance;
   const spots: number[] = [];
   for (let i = 0; i < s.tiles.length; i++) if (s.tiles[i] === TILE.FLOOR && !busy.has(i) && de[i] > 3) spots.push(i);
-  const n = Math.min(spots.length, TUNING.acidPools + Math.floor((s.floor - 10) / 2));
+  const n = Math.min(spots.length, TUNING.acidPools + Math.floor((s.floor - 19) / 2));
   for (const i of rng.shuffle(spots).slice(0, n)) s.traps.push({ id: nid(), kind: "acid", x: i % s.w, z: (i / s.w) | 0, dir: 0, armed: true, revealed: true });
 }
 

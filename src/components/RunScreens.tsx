@@ -25,7 +25,7 @@ export interface RunState {
   relics: string[];
   kills: number;
   turns: number;
-  /** The run's modifier order: one strikes every third floor of each depth band. */
+  /** The run's modifier order: one strikes halfway through each depth band and on its last floor. */
   mods: ModId[];
   /** The floor just cleared: was its relic snatched from under the guardian? */
   lastSnatch?: { xp: number; gold: number } | null;

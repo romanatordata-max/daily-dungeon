@@ -344,7 +344,7 @@ const ENDLESS_MAW: Partial<Record<MawMoment, readonly string[]>> = {
   omen: [
     "This floor is special. I've been saving it.",
     "Something's different here. You'll notice. Eventually.",
-    "Every third step, I like to change the rules.",
+    "Now and then, I like to change the rules.",
     "I've had a thought about this floor.",
     "Mind the omens. I put them there on purpose.",
   ],
