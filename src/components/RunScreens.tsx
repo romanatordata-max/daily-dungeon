@@ -5,12 +5,11 @@ import { THEMES, relicOf, type RunCarry, type RunUpgrade, type ThemeId } from ".
 import type { ClassId } from "../game/types";
 import { EmberField } from "./Atmosphere";
 import { Logo } from "./Logo";
-import { HI, ITEM_ICONS, PixIcon, PixPanel, PixSlot, PixTitle, WEAPON_ICONS, rich } from "./pix";
+import { HI, ITEM_ICONS, MENU_ICONS, PixIcon, PixPanel, PixSlot, PixTitle, WEAPON_ICONS, rich } from "./pix";
 import { RelicSprite } from "./RelicArt";
-import { GauntletEntry, HowToPlay, MenuBtn, Settings } from "./Title";
+import { GauntletEntry, HowToPlay, Settings } from "./Title";
 import { ProfPanel } from "./EndScreen";
 import { PROF_MAX, levelFor, levelProgress, profXp, type ProfAward } from "../game/proficiency";
-import { IconTrophy } from "./Icons";
 
 export interface RunState {
   seed: string;
@@ -116,13 +115,23 @@ export function RunTitle({
           </span>
         </button>
         <GauntletEntry dateKey={dateKey} onGauntlet={onGauntlet} />
-        <MenuBtn onClick={onTrophies}>
-          <IconTrophy className="h-4 w-4 text-gold" /> TROPHY <span style={{ color: HI.gold }}>CABINET</span>
-          <span className="ml-1 border-2 border-[#07090c] bg-[#0b0d10] px-1.5 py-0.5 text-[9px] text-gold">{trophyCount}</span>
-        </MenuBtn>
-        <div className="grid grid-cols-2 gap-2.5">
-          <MenuBtn onClick={() => setCard("how")}>HOW TO PLAY</MenuBtn>
-          <MenuBtn onClick={() => setCard("settings")}>SETTINGS</MenuBtn>
+        <div className="flex justify-center gap-3 pt-1">
+          {(
+            [
+              ["trophy", "Trophy cabinet", onTrophies],
+              ["help", "How to play", () => setCard("how")],
+              ["settings", "Settings", () => setCard("settings")],
+            ] as const
+          ).map(([icon, label, go]) => (
+            <button key={icon} onClick={go} title={label} aria-label={label} className="dd-pixbtn relative flex h-[52px] w-[52px] items-center justify-center">
+              <PixIcon rows={MENU_ICONS[icon]} size={28} />
+              {icon === "trophy" && trophyCount > 0 && (
+                <span className="absolute -right-1.5 -top-1.5 border-2 border-[#07090c] bg-[#2a2116] px-1 font-pixel text-[8px] leading-[12px] text-gold" style={{ boxShadow: "inset 0 0 0 1px #c9922e" }}>
+                  {trophyCount}
+                </span>
+              )}
+            </button>
+          ))}
         </div>
         <p className="pt-1 text-center font-mono text-[10px] leading-snug text-[#6b7683]">
           {rich("Every floor is new. Take its ^relic^, reach the rope, drop deeper. What you carry comes with you. ~Die and it's over.~", HI.bone)}

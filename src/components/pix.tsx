@@ -135,6 +135,13 @@ export const ITEM_ICONS: Record<ItemId, string[]> = {
   coin: ["", "....kkkk", "...kYYyyk", "..kYyyyyyk", "..kYyYYyyk", "..kyyYyyyk", "..kyyYYyyk", "..kyyyyyyk", "...kyyyyk", "....kkkk"],
 };
 
+/** Menu icons, in the same 12x12 hand-pixelled style as the items. */
+export const MENU_ICONS: Record<"trophy" | "help" | "settings", string[]> = {
+  trophy: ["..kkkkkkkk..", "kkkYYYYyykkk", "kykYYYYyykyk", "kykYYYyyykyk", ".kkYYyyyykk.", "...kYyyyk...", "....kyyk....", ".....kk.....", "....kyyk....", "...kyyyyk...", "..kkkkkkkk.."],
+  help: ["...kkkkk....", "..kBBBBBk...", ".kBBkkkBBk..", ".kBk...kBk..", "..k...kBBk..", ".....kBBk...", "....kBBk....", "....kBk.....", ".....k......", "....kBk.....", "....kkk....."],
+  settings: [".....kk.....", "..k.kSSk.k..", ".kSkSSSSkSk.", "..kSSssSSk..", ".kSSkkkkSSk.", "kSSsk..ksSSk", "kSSsk..ksSSk", ".kSSkkkkSSk.", "..kSSssSSk..", ".kSkSSSSkSk.", "..k.kSSk.k..", ".....kk....."],
+};
+
 export const WEAPON_ICONS: Record<ClassId, string[]> = {
   warrior: ["..........kk", ".........kIk", "........kIik", ".......kIik.", "......kIik", ".....kIik", "..k.kIik", "..kykiik", "...kyyk", "..kwkyyk", ".kwk..kk", ".kk"],
   rogue: ["", "", "........kk", ".......kIk", "......kIik", ".....kIik", "..k.kIik", "..kikiik", "...kiik", "..kwkiik", ".kwk..kk", ".kk"],
