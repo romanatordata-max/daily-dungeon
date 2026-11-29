@@ -421,10 +421,10 @@ export function FloorCleared({ run, next, choices, onBuy, onReroll, onDescend, o
           }}
           className="dd-pixbtn mt-2 flex w-full items-center justify-center gap-2 py-2 font-pixel text-[10px] tracking-widest text-[#ffd27a] disabled:opacity-50"
         >
-          <span>NEW TRAY</span>
+          <span>REROLL</span>
           <span style={{ color: gold < rollPrice ? "#ff6a5c" : "#ffd27a" }}>◆ {rollPrice}</span>
         </button>
-        <p className="mt-1.5 text-center font-mono text-[10px] text-[#6b7683]">{rich("Kills drop ^gold^. Buy what you can afford, ask for a new tray, or move on.", HI.bone)}</p>
+        <p className="mt-1.5 text-center font-mono text-[10px] text-[#6b7683]">{rich("Kills drop ^gold^. Buy what you can afford, reroll what's on offer, or move on.", HI.bone)}</p>
       </div>
 
       <div className="mt-auto pt-5">

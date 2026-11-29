@@ -194,7 +194,7 @@ export type RunUpgrade = (
   | { kind: "item"; name: string; line: string; item: ItemId }
 ) & { price: number };
 
-/** The pedlar's tray: health, experience, and two things for the pack. */
+/** The pedlar's offers: health, experience, and two things for the pack. */
 export function upgradeChoices(c: RunCarry, roll: () => number, floor = 1, discount = 0): RunUpgrade[] {
   const f = Math.max(1, floor);
   const out: RunUpgrade[] = [{ kind: "hp", name: "Vitality", line: "+5 max health, and 10 health back", price: 20 + 2 * f }];
@@ -219,7 +219,7 @@ export function upgradeChoices(c: RunCarry, roll: () => number, floor = 1, disco
   return out;
 }
 
-/** What it costs to have the pedlar turn out a fresh tray (dearer each time on the same rope). */
+/** What it costs to have the pedlar reroll his offers (dearer each time on the same rope). */
 export function rerollPrice(floor: number, times: number, discount = 0): number {
   return Math.max(1, Math.round((6 + Math.max(1, floor) + 4 * times) * (1 - discount)));
 }

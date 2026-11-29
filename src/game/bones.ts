@@ -21,7 +21,7 @@ export const PERKS: PerkDef[] = [
   { id: "hp", name: "Thick Blood", line: "Start every run with +5 max health.", prices: [10, 20, 30, 45, 60, 80] },
   { id: "gold", name: "Grave Purse", line: "Start every run with 15 gold.", prices: [15, 30, 50] },
   { id: "salve", name: "Mourner's Gift", line: "Start with a Healing Salve. Each rank after that makes every salve heal 25% more.", prices: [20, 30, 45, 60] },
-  { id: "tray", name: "The Pedlar's Favour", line: "Each rank takes 10% off everything the pedlar sells, new trays included.", prices: [60, 100, 150, 220] },
+  { id: "tray", name: "The Pedlar's Favour", line: "Each rank takes 10% off everything the pedlar sells, rerolls included.", prices: [60, 100, 150, 220] },
 ];
 
 /** Heroes that must be bought before they'll go down in Endless (the Warrior is free: someone has to go first). */
