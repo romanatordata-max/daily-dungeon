@@ -86,7 +86,8 @@ export default function App() {
     };
   }, []);
 
-  const cls = useMemo(() => (run ? run.cls : classFor(dateKey, mode === "endless" ? "daily" : mode)), [dateKey, mode, run]);
+  const [pickCls, setPickCls] = useState<GameState["cls"] | null>(null);
+  const cls = useMemo(() => (run ? run.cls : mode === "endless" && pickCls ? pickCls : classFor(dateKey, mode === "endless" ? "daily" : mode)), [dateKey, mode, run, pickCls]);
 
   /** Fade to black, swap the screen, fade back up. */
   const fadeTo = useCallback((fn: () => void) => {
@@ -107,14 +108,21 @@ export default function App() {
       sfx.play("ui");
       const { theme, bag } = drawTheme([]);
       setMode("endless");
-      fadeTo(() => {
+      if (dark) return;
+      setFadeMs(FADE_OUT_MS);
+      setDark(true);
+      window.setTimeout(() => {
         const mods = (["generous", "lightless", "restless", "hungry", "glass", "brittle"] as ModId[]).sort(() => Math.random() - 0.5);
         setRun({ seed: Math.random().toString(36).slice(2, 10), cls: c, floor: 1, theme, bag, dateKey: randomDateKey(), carry: null, relics: [], kills: 0, turns: 0, mods });
         setRunId((n) => n + 1);
         setScreen("play");
-      });
+        window.setTimeout(() => {
+          setFadeMs(FADE_IN_MS);
+          setDark(false);
+        }, HOLD_MS);
+      }, FADE_OUT_MS);
     },
-    [fadeTo]
+    [dark]
   );
 
   const floorDone = useCallback(
@@ -231,7 +239,16 @@ export default function App() {
       )}
       {screen === "pick" && (
         <div className="h-full overflow-y-auto dd-scroll">
-          <ClassPick onPick={beginRun} onBack={() => setScreen("title")} />
+          <ClassPick
+            onPick={(c) => {
+              sfx.play("ui");
+              setRun(null);
+              setMode("endless");
+              setPickCls(c);
+              setScreen("hero");
+            }}
+            onBack={() => setScreen("title")}
+          />
         </div>
       )}
       {screen === "between" && run && (
@@ -277,7 +294,14 @@ export default function App() {
 
       {screen === "hero" && (
         <div className="h-full overflow-y-auto dd-scroll">
-          <Hero cls={cls} dateKey={dateKey} mode={mode} onEnter={start} onBack={() => setScreen("title")} leaving={dark} />
+          <Hero
+            cls={cls}
+            dateKey={dateKey}
+            mode={mode}
+            onEnter={mode === "endless" ? () => beginRun(cls) : start}
+            onBack={() => setScreen(mode === "endless" ? "pick" : "title")}
+            leaving={dark}
+          />
         </div>
       )}
 

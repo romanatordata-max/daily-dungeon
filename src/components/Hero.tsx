@@ -93,7 +93,7 @@ export function Hero({ cls, dateKey, mode = "daily", onEnter, onBack, leaving }:
         {/* who */}
         <div className="dd-rise mt-2 text-center">
           <PixTitle color="#8f9aa6">
-            <span className="text-[9px] tracking-[0.3em]">{mode === "gauntlet" ? "THE GAUNTLET · YOU ARE THE" : "TODAY YOU ARE THE"}</span>
+            <span className="text-[9px] tracking-[0.3em]">{mode === "gauntlet" ? "THE GAUNTLET · YOU ARE THE" : mode === "endless" ? "INTO THE DEEP GOES THE" : "TODAY YOU ARE THE"}</span>
           </PixTitle>
           <div className="mx-auto mt-3 flex justify-center" style={{ filter: `drop-shadow(0 0 22px ${def.accent}66)` }}>
             <PixSlot size={84} ring={def.accent}>
@@ -141,9 +141,13 @@ export function Hero({ cls, dateKey, mode = "daily", onEnter, onBack, leaving }:
         <div className="dd-rise mt-4" style={{ animationDelay: "190ms" }}>
           <div className="space-y-2 px-1 font-lore text-[14.5px] italic leading-relaxed text-[#c8ced4]">
             <p className="text-bone">{rich(whyFor(cls, dateKey), def.accent)}</p>
-            <p className="font-mono text-[11px] not-italic text-[#a9b4be]">
-              {mode === "gauntlet" ? "The Gauntlet guards" : "Today it guards"} <b style={{ color: HI.gold, textShadow: "1px 1px 0 #07090c" }}>{relic.name}</b>.
-            </p>
+            {mode === "endless" ? (
+              <p className="font-mono text-[11px] not-italic text-[#a9b4be]">{rich("Every floor guards a ^relic^. Every floor goes deeper. Nobody has found the bottom.")}</p>
+            ) : (
+              <p className="font-mono text-[11px] not-italic text-[#a9b4be]">
+                {mode === "gauntlet" ? "The Gauntlet guards" : "Today it guards"} <b style={{ color: HI.gold, textShadow: "1px 1px 0 #07090c" }}>{relic.name}</b>.
+              </p>
+            )}
           </div>
         </div>
 
