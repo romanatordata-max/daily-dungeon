@@ -24,8 +24,8 @@ export const PERKS: PerkDef[] = [
   { id: "tray", name: "The Pedlar's Favour", line: "Your first new tray each floor is free.", prices: [40] },
 ];
 
-/** Heroes that must be bought before they'll go down. */
-export const HERO_PRICE: Partial<Record<ClassId, number>> = { explorer: 30, gravedigger: 75 };
+/** Heroes that must be bought before they'll go down in Endless (the Warrior is free: someone has to go first). */
+export const HERO_PRICE: Partial<Record<ClassId, number>> = { rogue: 15, wizard: 30, explorer: 50, gravedigger: 80 };
 
 interface Store {
   bones: number;
@@ -34,16 +34,34 @@ interface Store {
   heroes: ClassId[];
   /** Daily and Gauntlet keys already paid, so a run only pays once. */
   paid: string[];
+  /** Set once the pre-altar heroes have been carried over. */
+  migrated?: boolean;
+}
+
+function played(): ClassId[] {
+  return (["rogue", "wizard", "explorer"] as ClassId[]).filter((c) => profXp(c) > 0);
 }
 
 function load(): Store {
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) || "null");
-    if (raw && typeof raw.bones === "number") return { earned: 0, perks: {}, heroes: [], paid: [], ...raw };
+    if (raw && typeof raw.bones === "number") {
+      const s: Store = { earned: 0, perks: {}, heroes: [], paid: [], ...raw };
+      if (!s.migrated) {
+        s.heroes = [...new Set([...s.heroes, ...played()])];
+        s.migrated = true;
+        save(s);
+      }
+      return s;
+    }
   } catch {
     /* fall through */
   }
-  return { bones: 0, earned: 0, perks: {}, heroes: [], paid: [] };
+  // First visit since the altar arrived: heroes this player has already played stay theirs.
+  // Taken once, so playing a hero in the Daily later doesn't unlock them for Endless.
+  const fresh: Store = { bones: 0, earned: 0, perks: {}, heroes: played(), paid: [], migrated: true };
+  save(fresh);
+  return fresh;
 }
 
 function save(s: Store) {
@@ -101,10 +119,7 @@ export function buyPerk(id: PerkId): boolean {
 
 export function heroUnlocked(c: ClassId): boolean {
   if (!(c in HERO_PRICE)) return true;
-  const s = load();
-  if (s.heroes.includes(c)) return true;
-  // anyone who has already walked the Explorer down keeps them
-  return c === "explorer" && profXp(c) > 0;
+  return load().heroes.includes(c);
 }
 
 export function buyHero(c: ClassId): boolean {
