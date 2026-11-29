@@ -188,6 +188,19 @@ export function bandFor(floor: number) {
   return b;
 }
 
+/** Every third floor of a band carries a twist. Returns which twist in the run's order (0, 1, 2...), or null. */
+export function modSlot(floor: number): number | null {
+  let n = -1;
+  for (let f = 1; f <= floor; f++) {
+    const k = f - bandFor(f).from + 1;
+    if (k % 3 === 0) {
+      n++;
+      if (f === floor) return n;
+    }
+  }
+  return null;
+}
+
 /** The place a floor falls into: one of its band's themes, not the same one twice running if there's a choice. */
 export function themeForFloor(floor: number, prev: ThemeId | null, roll: number): ThemeId {
   const opts = bandFor(floor).themes;
@@ -213,7 +226,7 @@ export interface EndlessOpts {
   floor: number;
   theme: ThemeId;
   carry: RunCarry | null;
-  /** Every fifth floor carries one of the weekly modifiers. */
+  /** Every third floor of a band carries one of the weekly modifiers. */
   mod?: ModId | null;
   /** Bone Altar upgrades, applied once at the top of a run. */
   perks?: { hp: number; gold: number; salve: boolean; salveBoost?: number };

@@ -1,7 +1,7 @@
 // Endless runs (preview): the title, the character pick, the breather between floors, and the end of the run.
 import { CLASSES, CLASS_ORDER, ITEMS } from "../game/content";
 import { useState } from "react";
-import { THEMES, bandFor, relicOf, rerollPrice, type RunCarry, type RunUpgrade, type ThemeId } from "../game/engine";
+import { THEMES, bandFor, modSlot, relicOf, rerollPrice, type RunCarry, type RunUpgrade, type ThemeId } from "../game/engine";
 import { MODS, type ModId } from "../game/weekly";
 import type { ClassId } from "../game/types";
 import { EmberField } from "./Atmosphere";
@@ -25,7 +25,7 @@ export interface RunState {
   relics: string[];
   kills: number;
   turns: number;
-  /** The run's modifier order: one strikes every fifth floor. */
+  /** The run's modifier order: one strikes every third floor of each depth band. */
   mods: ModId[];
   /** The floor just cleared: was its relic snatched from under the guardian? */
   lastSnatch?: { xp: number; gold: number } | null;
@@ -33,7 +33,8 @@ export interface RunState {
 
 /** The modifier on a floor of this run, if any (floors 5, 10, 15, ...). */
 export function modForFloor(run: { mods: ModId[] }, floor: number): ModId | null {
-  return floor % 5 === 0 ? run.mods[(floor / 5 - 1) % run.mods.length] : null;
+  const n = modSlot(floor);
+  return n === null ? null : run.mods[n % run.mods.length];
 }
 
 const BEST = "oldmaw.endless.best.v1";

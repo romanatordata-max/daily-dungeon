@@ -278,7 +278,7 @@ export function HowToPlay() {
     ["Drop deeper", "#79c25e", "Reach the =rope= with the ^relic^ and you go down to the next floor. Spend your ^gold^ with the pedlar on the way."],
   ];
   const modes: [string, string, string][] = [
-    ["Endless", "#ffb457", "Floor after floor until you die. Health, level, gold and your pack come with you. Every fifth floor has a ~twist~. Save and quit any time."],
+    ["Endless", "#ffb457", "Floor after floor until you die. Health, level, gold and your pack come with you. Every third floor of a new depth has a ~twist~. Save and quit any time."],
     ["Daily Descent", "#c8ced4", "One maze, the same for everyone today. Get out with the relic. =Only your first run counts.="],
     ["The Gauntlet", "#ff5a4a", "Sundays only. A longer maze, ~meaner~ things, and the ^rarest relics^. One try."],
   ];

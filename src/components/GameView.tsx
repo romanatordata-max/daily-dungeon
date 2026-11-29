@@ -55,7 +55,7 @@ import {
 } from "./Icons";
 import { Minimap } from "./Minimap";
 import { getTurnMode, setTurnMode, type TurnMode } from "../game/prefs";
-import { ABILITY_ICONS, BRIDGE_ICON, ITEM_ICONS, PixIcon, PixPanel, PixSlot, WAIT_ICON, WEAPON_ICONS } from "./pix";
+import { ABILITY_ICONS, BRIDGE_ICON, ITEM_ICONS, PixIcon, PixPanel, PixSlot, PixTitle, WAIT_ICON, WEAPON_ICONS, rich } from "./pix";
 
 interface Snap {
   hp: number;
@@ -181,8 +181,12 @@ export function GameView({
   // Only the first run of a day earns anything (trophy, proficiency, streak). Later runs are practice.
   const firstAttempt = useRef(!dayResult(runKey(dateKey, mode)));
   const [turnMode, setTurnModeState] = useState<TurnMode>(getTurnMode);
+  // a floor with a twist opens on a card that says what it is
+  const [modCard, setModCard] = useState(() => mode === "endless" && !restore && !!s.mod && s.turn === 0);
+  const modCardRef = useRef(modCard);
+  modCardRef.current = modCard;
   const pausedRef = useRef(false);
-  pausedRef.current = paused || confirmQuit;
+  pausedRef.current = paused || confirmQuit || modCard;
   const reported = useRef(false);
 
   const def = CLASSES[s.cls];
@@ -300,6 +304,13 @@ export function GameView({
       const g = gameRef.current!;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const k = e.key.toLowerCase();
+      if (modCardRef.current) {
+        if (k === "enter" || k === " " || k === "escape") {
+          setModCard(false);
+          e.preventDefault();
+        }
+        return;
+      }
       if (pausedRef.current) {
         if (k === "escape") {
           setPaused(false);
@@ -821,6 +832,26 @@ export function GameView({
           )}
         </div>
       </div>
+
+      {/* ---------------- this floor's twist ---------------- */}
+      {modCard && s.mod && (
+        <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/75 px-5 backdrop-blur-[2px]" onClick={() => setModCard(false)}>
+          <PixPanel scale={3} className="dd-pop w-full max-w-xs px-3 py-4 text-center" onClick={(e) => e.stopPropagation()}>
+            <PixTitle color="#8f9aa6">
+              <span className="text-[9px] tracking-[0.35em]">FLOOR {s.floor} HAS A TWIST</span>
+            </PixTitle>
+            <p className="mt-3 font-display text-[26px] leading-none" style={{ color: MODS[s.mod].accent, textShadow: "3px 3px 0 #07090c" }}>
+              {MODS[s.mod].name.toUpperCase()}
+            </p>
+            <div className="mx-auto mt-3 h-[3px] w-16" style={{ background: MODS[s.mod].accent, opacity: 0.6 }} />
+            <p className="mt-3 font-mono text-[12px] leading-relaxed text-[#d8dde2]">{rich(MODS[s.mod].blurb.replace(" this week", " down here"))}</p>
+            <p className="mt-2 font-mono text-[10px] text-[#8f9aa6]">Just this floor. The next one is back to normal.</p>
+            <button onClick={() => setModCard(false)} className="dd-pixbtn mt-4 w-full py-3 font-pixel text-[10px] tracking-widest" style={{ color: MODS[s.mod].accent }}>
+              I'LL MANAGE
+            </button>
+          </PixPanel>
+        </div>
+      )}
 
       {/* ---------------- first-run guidance ---------------- */}
       {!trailer && s.turn < 2 && !s.openChest && !(s.mode === "endless" && s.floor > 1) && (
