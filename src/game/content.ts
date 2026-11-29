@@ -184,6 +184,7 @@ export const ENEMIES: Record<EnemyKind, EnemyDef> = {
   goblin: { kind: "goblin", name: "Dart Goblin", hp: 5, dmg: 2, outline: "#79c25e", body: "#3c5a2f", speed: 1, note: "Keeps its distance, spits darts." },
   bat: { kind: "bat", name: "Cave Bat", hp: 2, dmg: 1, outline: "#8a6a9a", body: "#3a2a40", speed: 1, note: "Erratic. Flies over pits." },
   guardian: { kind: "guardian", name: "Relic Guardian", hp: 12, dmg: 4, outline: "#e8382f", body: "#3a2f2c", speed: 1, note: "It was standing there before the maze was." },
+  worm: { kind: "worm", name: "Gut Worm", hp: 9, dmg: 3, outline: "#e08aa4", body: "#5a2236", speed: 1, note: "Waits under the floor. Watch for the ground breathing." },
   keeper: { kind: "keeper", name: "Keeper", hp: 14, dmg: 3, outline: "#9fe8d8", body: "#1a2226", speed: 1, note: "It waits by the way out for anyone carrying something that isn't theirs." },
 };
 

@@ -4,7 +4,7 @@ import { GameView } from "./components/GameView";
 import { Hero } from "./components/Hero";
 import { Title } from "./components/Title";
 import { TrophyCase } from "./components/TrophyCase";
-import { THEME_IDS, applyRunUpgrade, carryOf, rerollPrice, upgradeChoices, classFor, type RunUpgrade, type GameMode, type GameState, type ThemeId } from "./game/engine";
+import { applyRunUpgrade, themeForFloor, carryOf, rerollPrice, upgradeChoices, classFor, type RunUpgrade, type GameMode, type GameState, type ThemeId } from "./game/engine";
 import { BoneAltar, ClassPick, FloorCleared, RunOver, RunTitle, modForFloor, saveBest, type RunState } from "./components/RunScreens";
 import type { ModId } from "./game/weekly";
 import { clearRun, loadRun, restoreGame, saveRun, serializeGame } from "./game/save";
@@ -27,13 +27,10 @@ function randomDateKey(): string {
   return new Date(day * 86400000).toISOString().slice(0, 10);
 }
 
-function drawTheme(bag: ThemeId[], avoid?: ThemeId): { theme: ThemeId; bag: ThemeId[] } {
-  let b = bag.length ? bag.slice() : [...THEME_IDS].sort(() => Math.random() - 0.5);
-  // never the same theme twice in a row across a refill
-  if (avoid && b[b.length - 1] === avoid && b.length > 1) [b[0], b[b.length - 1]] = [b[b.length - 1], b[0]];
-  const theme = b.pop()!;
-  if (!b.length) b = [];
-  return { theme, bag: b };
+/** The next floor's place: drawn from its depth band (the bag is kept only for old saves). */
+function drawTheme(bag: ThemeId[], avoid?: ThemeId, floor = 1): { theme: ThemeId; bag: ThemeId[] } {
+  void bag;
+  return { theme: themeForFloor(floor, avoid ?? null, Math.random()), bag: [] };
 }
 
 /** Menu → labyrinth: a slow fade to black, then a slow fade up into the game. */
@@ -120,7 +117,7 @@ export default function App() {
     (c: GameState["cls"]) => {
       sfx.init();
       sfx.play("ui");
-      const { theme, bag } = drawTheme([]);
+      const { theme, bag } = drawTheme([], undefined, 1);
       setMode("endless");
       if (dark) return;
       setFadeMs(FADE_OUT_MS);
@@ -153,7 +150,7 @@ export default function App() {
 
         r.relics = [...run.relics, run.dateKey];
         r.lastSnatch = s.stats.snatched ? { xp: s.stats.nerveXp ?? 0, gold: TUNING.snatchGold + 2 * s.floorTier } : null;
-        const nx = drawTheme(run.bag, run.theme);
+        const nx = drawTheme(run.bag, run.theme, run.floor + 1);
         setNextTheme(nx.theme);
         r.bag = nx.bag;
         const ch = upgradeChoices(r.carry, Math.random, run.floor + 1, runPerks().discount);

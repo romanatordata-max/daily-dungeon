@@ -23,9 +23,47 @@ const NEAR = 0.06;
 /** Shared voxel unit: 1/16 of a tile, matching the 16x16 world texel grid. */
 const V = 1 / 16;
 
-const P_AMB_R = 0.075;
-const P_AMB_G = 0.085;
-const P_AMB_B = 0.105;
+let P_AMB_R = 0.075;
+let P_AMB_G = 0.085;
+let P_AMB_B = 0.105;
+
+/**
+ * Each place down the Maw has its own light: a colour grade on stone, its own ambient and mist.
+ * The Daily keeps the original look.
+ */
+type Look = { grade: [number, number, number]; desat: number; amb: [number, number, number]; mist: [number, number, number]; ribs?: boolean };
+const LOOKS: Record<string, Look> = {
+  base: { grade: [1, 1, 1], desat: 0, amb: [0.075, 0.085, 0.105], mist: [0.42, 0.44, 0.5] },
+  drowned: { grade: [0.8, 1.0, 1.16], desat: 0.1, amb: [0.055, 0.09, 0.12], mist: [0.34, 0.46, 0.55] },
+  warrens: { grade: [1.14, 0.98, 0.78], desat: 0, amb: [0.088, 0.078, 0.066], mist: [0.47, 0.42, 0.37] },
+  ossuary: { grade: [1.06, 1.04, 0.98], desat: 0.45, amb: [0.08, 0.084, 0.094], mist: [0.5, 0.5, 0.52] },
+  holds: { grade: [1.22, 0.95, 0.7], desat: 0, amb: [0.1, 0.075, 0.055], mist: [0.52, 0.42, 0.32] },
+  gut: { grade: [1.55, 0.66, 0.74], desat: 0, amb: [0.07, 0.1, 0.055], mist: [0.32, 0.54, 0.22], ribs: true },
+};
+let LOOK: Look = LOOKS.base;
+let BREATH = 1;
+let MIST_R = 0.42, MIST_G = 0.44, MIST_B = 0.5;
+
+function setLook(theme: string | null | undefined, time: number) {
+  LOOK = (theme && LOOKS[theme]) || LOOKS.base;
+  [P_AMB_R, P_AMB_G, P_AMB_B] = LOOK.amb;
+  [MIST_R, MIST_G, MIST_B] = LOOK.mist;
+  BREATH = LOOK.ribs ? 1 + 0.07 * Math.sin(time * 1.7) : 1;
+}
+
+/** Grade a texture sample into this place's colours. */
+function grade() {
+  if (LOOK === LOOKS.base) return;
+  if (LOOK.desat > 0) {
+    const l = OUT[0] * 0.3 + OUT[1] * 0.55 + OUT[2] * 0.15;
+    OUT[0] += (l - OUT[0]) * LOOK.desat;
+    OUT[1] += (l - OUT[1]) * LOOK.desat;
+    OUT[2] += (l - OUT[2]) * LOOK.desat;
+  }
+  OUT[0] *= LOOK.grade[0] * BREATH;
+  OUT[1] *= LOOK.grade[1];
+  OUT[2] *= LOOK.grade[2];
+}
 
 const OUT = new Float32Array(3);
 function done(r: number, g: number, b: number, flag: number): number {
@@ -693,6 +731,7 @@ export class Renderer {
         const fu = fx - Math.floor(fx);
         const fv = fz - Math.floor(fz);
         sampleTex(atlas.ceils[ceilVariant(Math.floor(fx), Math.floor(fz))], fu, fv, 1);
+        grade();
         const L = ditherLight(lanternI(rowD * rlen, R) * flick, x, y, 6);
         data[o] = ditherByte(OUT[0] * (P_AMB_R * 0.9 + L) * 255, x, y);
         data[o + 1] = ditherByte(OUT[1] * (P_AMB_G * 0.9 + L * 0.7) * 255, x, y);
@@ -713,6 +752,17 @@ export class Renderer {
         const vv = (y + 0.5 - top) / span;
         wallBase(atlas, wtx, wtz, side, wallU, vv);
         warmTint(wWarm);
+        grade();
+        if (LOOK.ribs) {
+          // the Gut: pale ribs arching up through the flesh every third of a tile
+          const ru = (wallU * 3 + 0.12) % 1;
+          if (ru < 0.17 && vv > 0.06 && vv < 0.94) {
+            const k = 1 - Math.abs(ru - 0.085) / 0.085;
+            OUT[0] += (0.82 - OUT[0]) * (0.55 + 0.35 * k);
+            OUT[1] += (0.7 - OUT[1]) * (0.55 + 0.35 * k);
+            OUT[2] += (0.6 - OUT[2]) * (0.55 + 0.35 * k);
+          }
+        }
         const Lw = ditherLight(LwRaw + Tw, x, y, 7);
         let r = OUT[0] * (P_AMB_R + Lw);
         let g = OUT[1] * (P_AMB_G + Lw * 0.7);
@@ -733,9 +783,9 @@ export class Renderer {
           const ma = mistAt(hx, hz, time, Math.min(1, (perp - 0.4) * 0.9)) * Math.min(1, (vv - 0.62) / 0.38) * 1.1;
           if (ma > 0.004) {
             const ml = 0.26 + Lw * 0.75;
-            r += (0.42 * ml - r) * ma;
-            g += (0.44 * ml * (0.85 + 0.15 * (1 - Lw)) - g) * ma;
-            b += (0.5 * ml * (0.7 + 0.3 * (1 - Lw)) - b) * ma;
+            r += (MIST_R * ml - r) * ma;
+            g += (MIST_G * ml * (0.85 + 0.15 * (1 - Lw)) - g) * ma;
+            b += (MIST_B * ml * (0.7 + 0.3 * (1 - Lw)) - b) * ma;
           }
         }
         const o = (y * W + x) * 4;
@@ -767,7 +817,10 @@ export class Renderer {
         const fu = fx - tx;
         const fv = fz - tz;
         const flag = floorBase(atlas, s, tx, tz, fu, fv, time);
-        if (flag === 0 && tx >= 0 && tz >= 0 && tx < s.w && tz < s.h) warmTint(warm[tz * s.w + tx]);
+        if (flag === 0 && tx >= 0 && tz >= 0 && tx < s.w && tz < s.h) {
+          warmTint(warm[tz * s.w + tx]);
+          grade();
+        }
         const hzMin = flag === 1 ? 0.14 : flag === 2 ? 0.28 : 0;
         let r = OUT[0] * (P_AMB_R + L + hzMin);
         let g = OUT[1] * (P_AMB_G + L * 0.7 + hzMin * 0.6);
@@ -782,9 +835,9 @@ export class Renderer {
         const ma = mistAt(fx, fz, time, Math.min(1, (rowD - 0.4) * 0.9));
         if (ma > 0.004) {
           const ml = 0.26 + L * 0.75;
-          r += (0.42 * ml - r) * ma;
-          g += (0.44 * ml * (0.85 + 0.15 * (1 - L)) - g) * ma;
-          b += (0.5 * ml * (0.7 + 0.3 * (1 - L)) - b) * ma;
+          r += (MIST_R * ml - r) * ma;
+          g += (MIST_G * ml * (0.85 + 0.15 * (1 - L)) - g) * ma;
+          b += (MIST_B * ml * (0.7 + 0.3 * (1 - L)) - b) * ma;
         }
         data[o] = ditherByte(r * 255, x, y);
         data[o + 1] = ditherByte(g * 255, x, y);
@@ -826,6 +879,7 @@ export class Renderer {
     c.imageSmoothingEnabled = false;
     this.setup(cam);
     this.ensureVis(s);
+    setLook(s.mode === "endless" ? s.theme : null, time);
     this.lanternR = lightRadius(s);
     this.flick = 1 + Math.sin(time * 7.3) * 0.035 + Math.sin(time * 17.1) * 0.022;
     this.glows.length = 0;
@@ -1110,6 +1164,30 @@ export class Renderer {
 
   private trap(kind: string, x: number, z: number, armed: boolean, wall: [number, number] | null, L: LightSample, time: number) {
     const pulse = armed ? 0.5 + Math.sin(time * 3.4 + x + z) * 0.28 : 0.12;
+    if (kind === "acid") {
+      // a sunken pool of green that never stops moving
+      const ACID: RGB = [110, 210, 70];
+      const p2 = 0.55 + 0.25 * Math.sin(time * 2.3 + x * 1.7 + z);
+      this.poly(
+        [this.toCam(x + 2 * V, 0.011, z + 3 * V), this.toCam(x + 13 * V, 0.011, z + 2 * V), this.toCam(x + 14 * V, 0.011, z + 13 * V), this.toCam(x + 3 * V, 0.011, z + 14 * V)],
+        this.emissive([38, 70, 24], L.lantern, L.amb, 1, 0.5),
+        this.emissive(ACID, L.lantern, L.amb, 1, p2),
+        2
+      );
+      this.poly(
+        [this.toCam(x + 4 * V, 0.013, z + 5 * V), this.toCam(x + 11 * V, 0.013, z + 4 * V), this.toCam(x + 12 * V, 0.013, z + 11 * V), this.toCam(x + 5 * V, 0.013, z + 12 * V)],
+        this.emissive(ACID, L.lantern, L.amb, 1, p2 * 0.8)
+      );
+      for (let k = 0; k < 3; k++) {
+        const ph = (time * 0.7 + k * 0.37 + (x * 7 + z * 3) * 0.13) % 1;
+        const bx = x + (5 + ((k * 5 + x) % 6)) * V;
+        const bz = z + (5 + ((k * 3 + z) % 6)) * V;
+        const r = (0.5 + ph * 0.6) * V;
+        if (ph < 0.85) this.box(bx - r, 0.014, bz - r, bx + r, 0.014 + r * 1.4, bz + r, (f) => this.emissive([190, 255, 140], L.lantern, L.amb, f, 0.9 - ph * 0.6), "");
+      }
+      this.addGlow(x + 0.5, 0.06, z + 0.5, 0.55, "#7fd84a", 0.16 + 0.08 * p2);
+      return;
+    }
     if (kind === "pit") {
       this.poly(
         [this.toCam(x + V, 0.012, z + V), this.toCam(x + 1 - V, 0.012, z + V), this.toCam(x + 1 - V, 0.012, z + 1 - V), this.toCam(x + V, 0.012, z + 1 - V)],
@@ -1636,6 +1714,15 @@ export class Renderer {
 
   // ------------------------------------------------------------ enemies (skinned cuboids)
   private enemy(e: Enemy, L: LightSample, time: number) {
+    if (e.burrowed) {
+      // under the floor: only a low, breathing mound gives it away
+      const x = e.x, z = e.z;
+      const rise = (1.2 + 0.5 * Math.sin(time * 1.9 + e.bob)) * V;
+      const dirt = (face: number) => this.tint([86, 44, 52], L.lantern, L.amb, face, L.d, L.sight, 0.06);
+      this.box(x + 4 * V, 0, z + 4 * V, x + 12 * V, rise * 0.6, z + 12 * V, dirt, "");
+      this.box(x + 6 * V, rise * 0.6, z + 6 * V, x + 10 * V, rise, z + 10 * V, dirt, "");
+      return;
+    }
     const def = ENEMIES[e.kind];
     const cx = e.x + 0.5;
     const cz = e.z + 0.5;
@@ -1665,6 +1752,26 @@ export class Renderer {
       this.box(x0 * V, y0 * V + bob, z0 * V, x1 * V, y1 * V + bob, z1 * V, c, edge, R);
 
     switch (e.kind) {
+      case "worm": {
+        // ringed segments rising out of the floor, swaying, a round mouth full of teeth on top
+        const flesh = (face: number) => this.tint([150, 66, 92], L.lantern, L.amb, face, L.d, L.sight, boost);
+        const belly = (face: number) => this.tint([214, 126, 146], L.lantern, L.amb, face, L.d, L.sight, boost);
+        const tooth = (face: number) => this.tint([238, 228, 204], L.lantern, L.amb, face, L.d, L.sight, boost);
+        const maw = () => "rgb(30,6,12)";
+        let y = 0;
+        for (let k = 0; k < 5; k++) {
+          const w = 3.4 - k * 0.38;
+          const sway = Math.sin(time * 2.2 + e.bob + k * 0.7) * (0.25 + k * 0.32);
+          const h = 2.1;
+          B(-w + sway, y, -w, w + sway, y + h, w, k % 2 ? belly : flesh);
+          y += h;
+        }
+        const sx = Math.sin(time * 2.2 + e.bob + 3.5) * 1.6;
+        B(-2.4 + sx, y, -2.4, 2.4 + sx, y + 0.6, 2.4, flesh);
+        B(-1.5 + sx, y + 0.1, -1.5, 1.5 + sx, y + 0.7, 1.5, maw);
+        for (const [ox, oz] of [[-1.6, 0], [1.6, 0], [0, -1.6], [0, 1.6]] as const) B(ox - 0.4 + sx, y + 0.6, oz - 0.4, ox + 0.4 + sx, y + 1.5, oz + 0.4, tooth);
+        break;
+      }
       case "rat": {
         const pink = (face: number) => this.tint([156, 108, 104], L.lantern, L.amb, face, L.d, L.sight, boost);
         S(-1.9, 0.5, -3.2, 1.9, 2.7, 2.2, { front: this.skins.ratFur });

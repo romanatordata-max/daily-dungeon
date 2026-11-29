@@ -125,7 +125,7 @@ export function Minimap({ s, version, onClose }: { s: GameState; version: number
     for (const tr of s.traps) if (tr.revealed) dot(tr.x, tr.z, tr.armed ? "#e8382f" : "#4a525c", 0.24);
     if (!s.relicTaken) dot(s.maze.relic.x, s.maze.relic.z, "#ffe9a8", 0.4);
     for (const e of s.enemies) {
-      if (!e.alive) continue;
+      if (!e.alive || e.burrowed) continue;
       const d = Math.hypot(e.x - s.player.x, e.z - s.player.z);
       if (d > s.player.lantern + 1) continue;
       dot(e.x, e.z, "#ff5a4a", 0.3);

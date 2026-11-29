@@ -27,7 +27,7 @@ export interface ClassDef {
   glyph: string;
 }
 
-export type EnemyKind = "rat" | "skeleton" | "goblin" | "bat" | "guardian" | "keeper";
+export type EnemyKind = "rat" | "skeleton" | "goblin" | "bat" | "guardian" | "keeper" | "worm";
 
 export interface Enemy {
   id: number;
@@ -57,11 +57,13 @@ export interface Enemy {
   lastZ: number;
   /** Turns it loses to a stagger (the Warrior's Brace). */
   stunned?: number;
+  /** Gut worms wait under the floor until you come close. */
+  burrowed?: boolean;
 }
 
 export type Awareness = "asleep" | "suspicious" | "searching" | "hunting";
 
-export type TrapKind = "pit" | "spikes" | "dart";
+export type TrapKind = "pit" | "spikes" | "dart" | "acid";
 
 export interface Trap {
   id: number;

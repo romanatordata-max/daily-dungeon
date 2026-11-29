@@ -1,7 +1,7 @@
 // Endless runs (preview): the title, the character pick, the breather between floors, and the end of the run.
 import { CLASSES, CLASS_ORDER, ITEMS } from "../game/content";
 import { useState } from "react";
-import { THEMES, relicOf, rerollPrice, type RunCarry, type RunUpgrade, type ThemeId } from "../game/engine";
+import { THEMES, bandFor, relicOf, rerollPrice, type RunCarry, type RunUpgrade, type ThemeId } from "../game/engine";
 import { MODS, type ModId } from "../game/weekly";
 import type { ClassId } from "../game/types";
 import { EmberField } from "./Atmosphere";
@@ -441,6 +441,13 @@ export function FloorCleared({ run, next, choices, onBuy, onReroll, onDescend, o
       </div>
 
       <div className="mt-auto pt-5">
+        {bandFor(run.floor + 1).from === run.floor + 1 && (
+          <p className="mb-1.5 text-center">
+            <PixTitle color={BAND_COLOR[bandFor(run.floor + 1).id]}>
+              <span className="text-[11px] tracking-[0.3em]">DOWN INTO {bandFor(run.floor + 1).name.toUpperCase()}</span>
+            </PixTitle>
+          </p>
+        )}
         <p className="mb-2 text-center font-mono text-[10.5px] italic text-[#a9b4be]">
           Below: <span style={{ color: HI.amber }}>{THEMES[next].name}</span>. {THEMES[next].line}
         </p>
@@ -544,6 +551,8 @@ export function SnatchNote({ xp, gold, bones }: { xp: number; gold?: number; bon
     </span>
   );
 }
+
+const BAND_COLOR = { mouth: HI.amber, throat: "#c8d2da", gut: "#9fd86a" } as const;
 
 const HEART = ["", ".kk...kk", "kRRk.kRRk", "kRRRkRRrk", "kRRRRRRrk", ".kRRRRrk", "..kRRrk", "...krk", "....k"];
 

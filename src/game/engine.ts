@@ -112,7 +112,7 @@ export type GameMode = "daily" | "gauntlet" | "endless";
 // Floors back to back. Each floor is a fresh random maze with a theme drawn from a shuffled bag;
 // what you carry (health, level, upgrades, pack) goes down with you. The run ends when you die.
 
-export type ThemeId = "ossuary" | "warrens" | "holds" | "drowned";
+export type ThemeId = "ossuary" | "warrens" | "holds" | "drowned" | "gut";
 
 export const THEMES: Record<ThemeId, { name: string; line: string; plan: { kind: EnemyKind; min: number; count: number }[]; traps: number; chests: number }> = {
   ossuary: {
@@ -160,8 +160,40 @@ export const THEMES: Record<ThemeId, { name: string; line: string; plan: { kind:
     traps: 3,
     chests: 0,
   },
+  gut: {
+    name: "The Gut",
+    line: "The walls are warm. The walls are breathing. Don't touch the green.",
+    plan: [
+      { kind: "worm", min: 5, count: 4 },
+      { kind: "bat", min: 6, count: 2 },
+      { kind: "skeleton", min: 9, count: 2 },
+      { kind: "goblin", min: 12, count: 1 },
+    ],
+    traps: 0,
+    chests: 1,
+  },
 };
 export const THEME_IDS = Object.keys(THEMES) as ThemeId[];
+
+/** How deep you are: each band of floors has its own places to fall into. */
+export const BANDS: { id: "mouth" | "throat" | "gut"; name: string; from: number; themes: ThemeId[] }[] = [
+  { id: "mouth", name: "The Mouth", from: 1, themes: ["drowned", "warrens"] },
+  { id: "throat", name: "The Throat", from: 5, themes: ["ossuary", "holds"] },
+  { id: "gut", name: "The Gut", from: 10, themes: ["gut"] },
+];
+
+export function bandFor(floor: number) {
+  let b = BANDS[0];
+  for (const x of BANDS) if (floor >= x.from) b = x;
+  return b;
+}
+
+/** The place a floor falls into: one of its band's themes, not the same one twice running if there's a choice. */
+export function themeForFloor(floor: number, prev: ThemeId | null, roll: number): ThemeId {
+  const opts = bandFor(floor).themes;
+  const pool = opts.length > 1 && prev ? opts.filter((t) => t !== prev) : opts;
+  return pool[Math.floor(roll * pool.length) % pool.length];
+}
 
 /** What goes down the hole with you. */
 export interface RunCarry {
@@ -282,7 +314,7 @@ function floorPatch(floor: number, theme: ThemeId): Partial<typeof TUNING> {
   const th = THEMES[theme];
   const grow = 0.5 + (f - 1) * 0.2;
   // the first floors only have vermin; goblins from floor 3, the dead from floor 4
-  const allowed = (kind: EnemyKind) => (kind === "goblin" ? f >= 3 : kind === "skeleton" ? f >= 4 : true);
+  const allowed = (kind: EnemyKind) => (kind === "goblin" ? f >= 3 : kind === "skeleton" ? f >= 4 : kind === "worm" ? f >= 10 : true);
   const plan = th.plan.map((p) => ({ ...p, kind: allowed(p.kind) ? p.kind : (p.kind === "skeleton" && f >= 3 ? "goblin" : "rat") as EnemyKind, count: Math.max(1, Math.round(p.count * grow)), min: Math.min(p.min, 3 + k * 2) }));
   return {
     mazeSize: size,
@@ -435,16 +467,36 @@ export function createGame(dateKey: string, cls?: ClassId, mode: GameMode = "dai
       s.gold += endless.perks.gold;
       if (endless.perks.salve) addItem(s, "salve");
     }
+    if (endless.theme === "gut") placeAcid(s, new RNG(`acid::${endless.seed}::${endless.floor}`));
     s.log.length = 0;
     pushLog(s, endless.floor === 1 ? `You drop into the dark.` : `You drop down the shaft. Floor ${endless.floor}.`, "plain");
     pushLog(s, `${THEMES[endless.theme].name}. ${THEMES[endless.theme].line}`, "arcane");
     if (s.mod) pushLog(s, `This floor: ${MODS[s.mod].name}. ${MODS[s.mod].blurb.replace(/[~^_*+=]/g, "").replace(" this week", " down here")}`, "bad");
-    if (s.mod) maw(s, "omen");
+    const band = bandFor(endless.floor);
+    if (endless.floor > 1 && band.from === endless.floor) maw(s, band.id === "gut" ? "bandGut" : "bandThroat");
+    else if (s.mod) maw(s, "omen");
     else if (endless.floor > 1) maw(s, "deeper");
     pushLog(s, `Take the relic, then reach the rope. It leads further down.`, "gold");
     return s;
   }
   return buildGame(dateKey, cls, mode);
+}
+
+/** The Gut: pools of green acid. Always in plain sight, never used up: walk round, or pay to wade through. */
+function placeAcid(s: GameState, rng: RNG) {
+  const busy = new Set<number>();
+  for (const e of s.enemies) busy.add(idx(s.w, e.x, e.z));
+  for (const c of s.chests) busy.add(idx(s.w, c.x, c.z));
+  for (const tr of s.traps) busy.add(idx(s.w, tr.x, tr.z));
+  busy.add(idx(s.w, s.maze.relic.x, s.maze.relic.z));
+  busy.add(idx(s.w, s.player.x, s.player.z));
+  if (s.shrine) busy.add(idx(s.w, s.shrine.x, s.shrine.z));
+  if (s.lever) busy.add(idx(s.w, s.lever.x, s.lever.z));
+  const de = s.maze.distFromEntrance;
+  const spots: number[] = [];
+  for (let i = 0; i < s.tiles.length; i++) if (s.tiles[i] === TILE.FLOOR && !busy.has(i) && de[i] > 3) spots.push(i);
+  const n = Math.min(spots.length, TUNING.acidPools + Math.floor((s.floor - 10) / 2));
+  for (const i of rng.shuffle(spots).slice(0, n)) s.traps.push({ id: nid(), kind: "acid", x: i % s.w, z: (i / s.w) | 0, dir: 0, armed: true, revealed: true });
 }
 
 function buildGame(dateKey: string, cls: ClassId | undefined, mode: GameMode, seedOverride?: string, modOverride?: ModId | null): GameState {
@@ -750,6 +802,7 @@ function makeEnemy(kind: EnemyKind, x: number, z: number, tier: number, born: "d
     bob: Math.random() * Math.PI * 2,
     reviveAt: -1,
     awake: born === "ascent" && kind !== "guardian",
+    burrowed: kind === "worm" && born === "descent",
     alert: born === "ascent" ? 8 : 0,
     lunge: 0,
     sus: 0,
@@ -938,6 +991,11 @@ function springTrap(s: GameState, trap: Trap) {
   // Explorer's Sure-footed: traps bite half as hard, and a pit never costs the extra beat
   const sure = s.cls === "explorer";
   const hurt = (n: number) => (sure ? Math.ceil(n / 2) : n);
+  if (trap.kind === "acid") {
+    pushLog(s, sure ? `Acid hisses at your boots. You step light and quick.` : `Acid eats through your boots.`, "bad");
+    damagePlayer(s, hurt(TUNING.acidDmg), "acid");
+    return;
+  }
   if (trap.kind === "pit") {
     trap.armed = false;
     pushLog(s, sure ? `The floor gives. You catch the edge and roll clear.` : `The floor gives. You drop, and haul yourself out.`, "bad");
@@ -995,6 +1053,7 @@ function strike(s: GameState, foe: Enemy, mult = 1): boolean {
   foe.hp -= dmg;
   foe.hitFlash = 1;
   foe.awake = true;
+  foe.burrowed = false;
   foe.alert = 8;
   foe.lastX = s.player.x;
   foe.lastZ = s.player.z;
@@ -1563,6 +1622,22 @@ function enemiesAct(s: GameState) {
       }
     } else {
       const dist = Math.hypot(e.x - s.player.x, e.z - s.player.z);
+      if (e.burrowed) {
+        // a gut worm lies under the floor until you come close, then breaks the surface
+        if (Math.abs(e.x - s.player.x) + Math.abs(e.z - s.player.z) <= TUNING.wormReach) {
+          e.burrowed = false;
+          e.awake = true;
+          e.sees = true;
+          e.alert = TUNING.searchTurns + 4;
+          e.lastX = s.player.x;
+          e.lastZ = s.player.z;
+          e.lunge = 1;
+          s.fx.shake = Math.max(s.fx.shake, 0.5);
+          pushLog(s, `The floor heaves. A gut worm tears up out of it.`, "bad");
+          sound(s, "notice:worm", e.x, e.z);
+        }
+        continue;
+      }
       if (!e.awake) {
         // asleep -> "?" (it saw your light and stares) -> "!" (it's coming)
         const sees = dist <= sightRange(s) && hasLOS(s, e.x, e.z, s.player.x, s.player.z);
@@ -1608,7 +1683,7 @@ function enemiesAct(s: GameState) {
       }
     }
     // shambling things do not get a full move every beat
-    if (e.kind === "skeleton" && s.rng.chance(0.3)) continue;
+    if ((e.kind === "skeleton" || e.kind === "worm") && s.rng.chance(0.3)) continue;
     if (e.kind === "goblin" && s.rng.chance(0.15)) continue;
     if (s.smokeTurns > 0) {
       wander(s, e, occupied);
@@ -1867,7 +1942,7 @@ export function useAbility(s: GameState): boolean {
     const f = DIRS[s.player.dir];
     const ax = s.player.x + f.x;
     const az = s.player.z + f.z;
-    const t = [trapAt(s, s.player.x, s.player.z), trapAt(s, ax, az)].find((tt) => tt && tt.armed) as Trap | undefined;
+    const t = [trapAt(s, s.player.x, s.player.z), trapAt(s, ax, az)].find((tt) => tt && tt.armed && tt.kind !== "acid") as Trap | undefined;
     const chest = s.chests.find((c) => !c.opened && c.trap && c.x === ax && c.z === az);
     if (!t && !chest) {
       pushLog(s, `No mechanism within reach.`, "plain");

@@ -80,7 +80,7 @@ export const TUNING = {
   /** Health restored on levelling up. */
   levelHeal: 2,
   /** XP per kill, by kind (ascent enemies add +2 per tier). */
-  killXp: { rat: 3, bat: 3, goblin: 5, skeleton: 6, guardian: 18, keeper: 14 } as Record<EnemyKind, number>,
+  killXp: { rat: 3, bat: 3, goblin: 5, skeleton: 6, guardian: 18, keeper: 14, worm: 7 } as Record<EnemyKind, number>,
   /** XP for each chest you take from. */
   chestXp: 4,
   /** 1 XP for every this many new floor tiles you set eyes on. */
@@ -96,6 +96,11 @@ export const TUNING = {
   guardianMend: 1,
   /** A guardian chasing a snatched relic skips every Nth turn, so a clean getaway is possible. */
   guardianChaseRest: 4,
+  /** The Gut: acid pools (always visible, never used up) and what they cost to wade through. */
+  acidPools: 7,
+  acidDmg: 2,
+  /** A gut worm surfaces when you come within this many tiles. */
+  wormReach: 2,
   /** Endless: gold for snatching a relic without killing its guardian. */
   snatchGold: 12,
 

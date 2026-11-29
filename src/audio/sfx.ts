@@ -48,6 +48,7 @@ export type Cue =
   | "notice:skeleton"
   | "notice:guardian"
   | "notice:keeper"
+  | "notice:worm"
   | "swing";
 
 export class Sfx {
@@ -975,6 +976,10 @@ export class Sfx {
         break;
       case "notice:guardian":
         this.noise(1.2, 0.18, "lowpass", 100, 1, v);
+        break;
+      case "notice:worm":
+        this.noise(0.5, 0.2, "lowpass", 260, 2, v);
+        this.tone(90, 0.45, 0.09, "sawtooth", 60, 0.05, v);
         break;
       case "notice:keeper":
         this.tone(55, 1.0, 0.08, "sawtooth", 49, 0, v);

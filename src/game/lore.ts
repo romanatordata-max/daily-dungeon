@@ -141,6 +141,8 @@ export type MawMoment =
   | "lever" // the lever is pulled and a vault opens
   | "deeper" // endless: a new floor begins
   | "omen" // endless: a floor with a modifier
+  | "bandThroat" // endless: floor 5, down into the Throat
+  | "bandGut" // endless: floor 10, down into the Gut
   | "shift" // the walls move on the way back
   | "keeper" // the Keeper rises by the exit
   | "win"
@@ -192,6 +194,16 @@ const MAW: Record<MawMoment, readonly string[]> = {
     "Thief. I like thieves. They taste of nerve.",
     "It saw that. Run.",
     "Oh, it's angry now. Good.",
+  ],
+  bandThroat: [
+    "Past the teeth now. Welcome to the Throat. Mind the swallowing.",
+    "That was the Mouth. This is the Throat. It only goes one way.",
+    "You're further in than most. The Throat remembers every one of them.",
+  ],
+  bandGut: [
+    "The Gut. Nobody comes down here on purpose. Except you, apparently.",
+    "Feel that warmth? That's me, digesting the last one.",
+    "This is where things go to be broken down. Make yourself at home.",
   ],
   guardianFalls: [
     "Rude.",
