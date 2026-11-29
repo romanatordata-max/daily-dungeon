@@ -18,9 +18,9 @@ export interface PerkDef {
 }
 
 export const PERKS: PerkDef[] = [
-  { id: "hp", name: "Thick Blood", line: "Start every run with +5 max health.", prices: [15, 30, 50] },
+  { id: "hp", name: "Thick Blood", line: "Start every run with +5 max health.", prices: [10, 20, 30, 45, 60, 80] },
   { id: "gold", name: "Grave Purse", line: "Start every run with 15 gold.", prices: [15, 30, 50] },
-  { id: "salve", name: "Mourner's Gift", line: "Start every run with a Healing Salve in your pack.", prices: [25] },
+  { id: "salve", name: "Mourner's Gift", line: "Start with a Healing Salve. Each rank after that makes every salve heal 25% more.", prices: [20, 30, 45, 60] },
   { id: "tray", name: "The Pedlar's Favour", line: "Your first new tray each floor is free.", prices: [40] },
 ];
 
@@ -133,7 +133,8 @@ export function buyHero(c: ClassId): boolean {
 }
 
 /** What the altar's upgrades add at the top of an endless run. */
-export function runPerks(): { hp: number; gold: number; salve: boolean; tray: boolean } {
+export function runPerks(): { hp: number; gold: number; salve: boolean; salveBoost: number; tray: boolean } {
   const p = load().perks;
-  return { hp: 5 * (p.hp ?? 0), gold: 15 * (p.gold ?? 0), salve: (p.salve ?? 0) > 0, tray: (p.tray ?? 0) > 0 };
+  const s = p.salve ?? 0;
+  return { hp: 5 * (p.hp ?? 0), gold: 15 * (p.gold ?? 0), salve: s > 0, salveBoost: Math.max(0, s - 1) * 0.25, tray: (p.tray ?? 0) > 0 };
 }

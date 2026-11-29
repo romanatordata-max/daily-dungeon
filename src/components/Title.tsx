@@ -270,6 +270,7 @@ export function MenuBtn({ onClick, children }: { onClick: () => void; children: 
 }
 
 export function HowToPlay() {
+  const [page, setPage] = useState(0);
   const beats: [string, string, string][] = [
     ["Descend", "#ffb457", "Find your way through the dark by _lantern light_. +Turning is free+. Every step is a turn."],
     ["Take the relic", "#ffc94d", "Every floor hides one in its ^deepest room^, and ~something guards it~."],
@@ -281,43 +282,66 @@ export function HowToPlay() {
     ["Daily Descent", "#c8ced4", "One maze, the same for everyone today. Get out with the relic. =Only your first run counts.="],
     ["The Gauntlet", "#ff5a4a", "Sundays only. A longer maze, ~meaner~ things, and the ^rarest relics^. One try."],
   ];
+  const dots = (
+    <span className="flex gap-1.5">
+      {[0, 1].map((i) => (
+        <span key={i} className="h-[6px] w-[6px]" style={{ background: i === page ? "#ffb457" : "#3a424b" }} />
+      ))}
+    </span>
+  );
   return (
     <div>
-      <PixTitle color="#ffb457">
-        <span className="text-[15px]">HOW TO PLAY</span>
-      </PixTitle>
-      <ol className="mt-4 space-y-3">
-        {beats.map(([t, c, d], i) => (
-          <li key={t} className="flex gap-3">
-            <span className="font-pixel text-[10px] leading-5" style={{ color: c }}>
-              0{i + 1}
-            </span>
-            <span className="font-mono text-[11.5px] leading-relaxed text-bone/75">
-              <b className="font-display text-[16px] tracking-wide" style={{ color: c }}>
-                {t}
-              </b>
-              <br />
-              {rich(d)}
-            </span>
-          </li>
-        ))}
-      </ol>
-      <div className="mt-4 space-y-2.5 border-t border-stone/30 pt-3">
-        {modes.map(([t, c, d]) => (
-          <p key={t} className="font-mono text-[11px] leading-relaxed text-stonelit">
-            <span className="font-pixel text-[9px] tracking-widest" style={{ color: c }}>
-              {t.toUpperCase()}
-            </span>
-            <br />
-            {rich(d)}
-          </p>
-        ))}
+      <div className="flex items-center justify-between">
+        <PixTitle color="#ffb457">
+          <span className="text-[15px]">{page === 0 ? "HOW TO PLAY" : "GOOD TO KNOW"}</span>
+        </PixTitle>
+        {dots}
       </div>
-      <div className="mt-3 space-y-1.5 border-t border-stone/30 pt-3 font-mono text-[11px] leading-relaxed text-stonelit">
-        <p>{rich("^Chests^ give one item from three. ~Some bite.~ ~Traps~ are red. Look before you step.")}</p>
-        <p>{rich("Every run builds your hero's *proficiency*, which unlocks new ^weapons^ to carry. A Daily or Gauntlet run is worth far more than a floor of Endless.")}</p>
-        <p>{rich("=Phone:= swipe to walk and turn, or switch to the pad. =Keyboard:= _WASD_, _Q/E_ to turn, _Space_ to strike, _F_ for your ability, _M_ for the map.")}</p>
-      </div>
+      {page === 0 ? (
+        <ol className="mt-4 space-y-3">
+          {beats.map(([t, c, d], i) => (
+            <li key={t} className="flex gap-3">
+              <span className="font-pixel text-[10px] leading-5" style={{ color: c }}>
+                0{i + 1}
+              </span>
+              <span className="font-mono text-[11.5px] leading-relaxed text-bone/75">
+                <b className="font-display text-[16px] tracking-wide" style={{ color: c }}>
+                  {t}
+                </b>
+                <br />
+                {rich(d)}
+              </span>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <>
+          <div className="mt-4 space-y-2.5">
+            {modes.map(([t, c, d]) => (
+              <p key={t} className="font-mono text-[11px] leading-relaxed text-stonelit">
+                <span className="font-pixel text-[9px] tracking-widest" style={{ color: c }}>
+                  {t.toUpperCase()}
+                </span>
+                <br />
+                {rich(d)}
+              </p>
+            ))}
+          </div>
+          <div className="mt-3 space-y-1.5 border-t border-stone/30 pt-3 font-mono text-[11px] leading-relaxed text-stonelit">
+            <p>{rich("^Chests^ give one item from three. ~Some bite.~ ~Traps~ are red. Look before you step.")}</p>
+            <p>{rich("Every run leaves *bones*. Spend them at the *Bone Altar* on new heroes and gifts for Endless.")}</p>
+            <p>{rich("Every run builds your hero's *proficiency*, which unlocks new ^weapons^ to carry.")}</p>
+            <p>{rich("=Phone:= swipe to walk and turn, or switch to the pad. =Keyboard:= _WASD_, _Q/E_ to turn, _Space_ to strike, _F_ for your ability, _M_ for the map.")}</p>
+          </div>
+        </>
+      )}
+      <button
+        onClick={() => setPage(page === 0 ? 1 : 0)}
+        className="dd-pixbtn mt-4 w-full py-2.5 font-pixel text-[10px] tracking-widest"
+        style={{ color: "#ffb457" }}
+      >
+        {page === 0 ? "MORE ▸" : "◂ HOW TO PLAY"}
+      </button>
     </div>
   );
 }

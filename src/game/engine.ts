@@ -94,6 +94,8 @@ export interface GameState {
   keeperBonus: number;
   /** Endless runs: coins from kills, spent between floors. */
   gold: number;
+  /** Bone Altar: extra healing on every salve (0.25 = +25%). */
+  salveBoost?: number;
   /** The week's modifier, on the one or two days it strikes (never in the Gauntlet). */
   mod: ModId | null;
   /** A shrine to Old Maw: two bargains, each a gift with a price. One use. */
@@ -182,7 +184,7 @@ export interface EndlessOpts {
   /** Every fifth floor carries one of the weekly modifiers. */
   mod?: ModId | null;
   /** Bone Altar upgrades, applied once at the top of a run. */
-  perks?: { hp: number; gold: number; salve: boolean };
+  perks?: { hp: number; gold: number; salve: boolean; salveBoost?: number };
 }
 
 export type RunUpgrade = (
@@ -406,6 +408,7 @@ export function createGame(dateKey: string, cls?: ClassId, mode: GameMode = "dai
       e.dmg += Math.floor(s.floorTier / 2);
       e.tier = s.floorTier;
     }
+    s.salveBoost = endless.perks?.salveBoost ?? 0;
     const c = endless.carry;
     if (c) {
       const p = s.player;
@@ -2135,7 +2138,7 @@ export function useItem(s: GameState, slot: number): boolean {
     case "salve": {
       sound(s, "drink");
       const before = s.player.hp;
-      s.player.hp = Math.min(s.player.maxHp, s.player.hp + 8);
+      s.player.hp = Math.min(s.player.maxHp, s.player.hp + Math.round(8 * (1 + (s.salveBoost ?? 0))));
       pushLog(s, `Salve on the wounds. +${s.player.hp - before} health.`, "good");
       break;
     }

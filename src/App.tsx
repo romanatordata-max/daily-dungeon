@@ -448,7 +448,7 @@ export default function App() {
           key={`${mode}-${dateKey}-${runId}`}
           dateKey={mode === "endless" && run ? run.dateKey : dateKey}
           mode={mode}
-          endless={mode === "endless" && run ? { seed: run.seed, floor: run.floor, theme: run.theme, carry: run.carry, mod: modForFloor(run, run.floor), perks: run.floor === 1 && !run.carry ? runPerks() : undefined } : undefined}
+          endless={mode === "endless" && run ? { seed: run.seed, floor: run.floor, theme: run.theme, carry: run.carry, mod: modForFloor(run, run.floor), perks: runPerks() } : undefined}
           restore={mode === "endless" ? restore : undefined}
           onAutosave={autosave}
           onSaveQuit={saveQuit}
