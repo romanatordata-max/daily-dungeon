@@ -311,11 +311,3 @@ canvas {
 @media (prefers-reduced-motion: reduce) {
   .dd-gauntlet, .dd-blink-soft { animation: none; }
 }
-
-/* home tagline: a slow drift, like breath in cold air */
-@keyframes dd-bob {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-3px); }
-}
-.dd-bob { animation: dd-bob 5.2s ease-in-out infinite; will-change: transform; }
-@media (prefers-reduced-motion: reduce) { .dd-bob { animation: none; } }
