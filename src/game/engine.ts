@@ -92,6 +92,8 @@ export interface GameState {
   theme: ThemeId | null;
   floorTier: number;
   keeperBonus: number;
+  /** Endless runs: coins from kills, spent between floors. */
+  gold: number;
   /** The week's modifier, on the one or two days it strikes (never in the Gauntlet). */
   mod: ModId | null;
   /** A shrine to Old Maw: two bargains, each a gift with a price. One use. */
@@ -169,6 +171,7 @@ export interface RunCarry {
   level: number;
   xp: number;
   items: (HeldItem | null)[];
+  gold: number;
 }
 
 export interface EndlessOpts {
@@ -176,30 +179,39 @@ export interface EndlessOpts {
   floor: number;
   theme: ThemeId;
   carry: RunCarry | null;
+  /** Every fifth floor carries one of the weekly modifiers. */
+  mod?: ModId | null;
 }
 
-export type RunUpgrade =
+export type RunUpgrade = (
   | { kind: "hp"; name: string; line: string }
   | { kind: "xp"; name: string; line: string }
   | { kind: "dmg"; name: string; line: string }
-  | { kind: "item"; name: string; line: string; item: ItemId };
+  | { kind: "item"; name: string; line: string; item: ItemId }
+) & { price: number };
 
 /** Three things to choose from on the way down: health, experience, or something for the pack. */
-export function upgradeChoices(c: RunCarry, roll: () => number): RunUpgrade[] {
-  const out: RunUpgrade[] = [{ kind: "hp", name: "Vitality", line: "+5 max health, and healed to full" }];
+export function upgradeChoices(c: RunCarry, roll: () => number, floor = 1): RunUpgrade[] {
+  const f = Math.max(1, floor);
+  const out: RunUpgrade[] = [{ kind: "hp", name: "Vitality", line: "+5 max health, and healed to full", price: 18 + 2 * f }];
   const need = TUNING.levelXp[c.level - 1];
-  out.push(need !== undefined ? { kind: "xp", name: "Insight", line: `A level: +${TUNING.hpPerLevel} max health, +${TUNING.dmgPerLevel} damage` } : { kind: "dmg", name: "Hard Lessons", line: "+3 damage" });
+  out.push(
+    need !== undefined
+      ? { kind: "xp", name: "Insight", line: `A level: +${TUNING.hpPerLevel} max health, +${TUNING.dmgPerLevel} damage`, price: 28 + 3 * f }
+      : { kind: "dmg", name: "Hard Lessons", line: "+3 damage", price: 28 + 3 * f }
+  );
   const full = c.items.every((i) => i !== null);
   const pool = ITEM_LIST.filter((it) => (full ? it.instant : true));
   const bag: ItemId[] = [];
   for (const it of pool) for (let i = 0; i < it.weight; i++) bag.push(it.id);
   const item = bag[Math.floor(roll() * bag.length)];
-  out.push({ kind: "item", name: ITEMS[item].name, line: ITEMS[item].desc, item });
+  out.push({ kind: "item", name: ITEMS[item].name, line: ITEMS[item].desc, item, price: ITEMS[item].instant ? 20 + 2 * f : 10 + f });
   return out;
 }
 
 export function applyRunUpgrade(c: RunCarry, u: RunUpgrade): RunCarry {
-  const n: RunCarry = { ...c, items: c.items.map((i) => (i ? { ...i } : null)) };
+  if (c.gold < u.price) return c;
+  const n: RunCarry = { ...c, gold: c.gold - u.price, items: c.items.map((i) => (i ? { ...i } : null)) };
   if (u.kind === "hp") {
     n.maxHp += 5;
     n.hp = n.maxHp;
@@ -231,7 +243,19 @@ export function applyRunUpgrade(c: RunCarry, u: RunUpgrade): RunCarry {
 
 export function carryOf(s: GameState): RunCarry {
   const p = s.player;
-  return { hp: p.hp, maxHp: p.maxHp, dmg: p.dmg, reach: p.reach, lantern: p.lantern, level: p.level, xp: p.xp, items: s.items.map((i) => (i ? { ...i } : null)) };
+  // a floor's modifier stays on its floor
+  const glass = s.mod === "glass";
+  return {
+    hp: p.hp,
+    maxHp: glass ? p.maxHp + 4 : p.maxHp,
+    dmg: glass ? p.dmg - 2 : p.dmg,
+    reach: p.reach,
+    lantern: s.mod === "lightless" ? p.lantern + 1 : p.lantern,
+    level: p.level,
+    xp: p.xp,
+    items: s.items.map((i) => (i ? { ...i } : null)),
+    gold: s.gold,
+  };
 }
 
 /** Small, gentle floors first; bigger and meaner the deeper you go. */
@@ -352,7 +376,7 @@ const STARTING_KIT: Record<ClassId, ItemId> = { warrior: "ward", rogue: "smoke",
 export function createGame(dateKey: string, cls?: ClassId, mode: GameMode = "daily", endless?: EndlessOpts): GameState {
   if (mode === "gauntlet") return withTuning(GAUNTLET, () => buildGame(dateKey, cls ?? classFor(dateKey, mode), mode));
   if (mode === "endless" && endless) {
-    const s = withTuning(floorPatch(endless.floor, endless.theme), () => buildGame(dateKey, cls, mode, `endless::${endless.seed}::${endless.floor}`));
+    const s = withTuning(floorPatch(endless.floor, endless.theme), () => buildGame(dateKey, cls, mode, `endless::${endless.seed}::${endless.floor}`, endless.mod ?? null));
     s.floor = endless.floor;
     s.theme = endless.theme;
     s.floorTier = Math.max(0, Math.floor((endless.floor - 3) / 2));
@@ -377,17 +401,25 @@ export function createGame(dateKey: string, cls?: ClassId, mode: GameMode = "dai
       p.level = c.level;
       p.xp = c.xp;
       s.items = c.items.map((i) => (i ? { ...i } : null));
+      s.gold = c.gold;
+      if (s.mod === "lightless") p.lantern = Math.max(1, p.lantern - 1);
+      if (s.mod === "glass") {
+        p.dmg += 2;
+        p.maxHp = Math.max(8, p.maxHp - 4);
+        p.hp = Math.min(p.hp, p.maxHp);
+      }
     }
     s.log.length = 0;
     pushLog(s, endless.floor === 1 ? `You drop into the dark.` : `You drop down the shaft. Floor ${endless.floor}.`, "plain");
     pushLog(s, `${THEMES[endless.theme].name}. ${THEMES[endless.theme].line}`, "arcane");
+    if (s.mod) pushLog(s, `This floor: ${MODS[s.mod].name}.`, "bad");
     pushLog(s, `Take the relic, then reach the rope. It leads further down.`, "gold");
     return s;
   }
   return buildGame(dateKey, cls, mode);
 }
 
-function buildGame(dateKey: string, cls: ClassId | undefined, mode: GameMode, seedOverride?: string): GameState {
+function buildGame(dateKey: string, cls: ClassId | undefined, mode: GameMode, seedOverride?: string, modOverride?: ModId | null): GameState {
   const seedKey = seedOverride ?? (mode === "gauntlet" ? `gauntlet::${dateKey}` : dateKey);
   const maze = generateMaze(seedKey);
   const rng = new RNG(`run::${seedKey}`);
@@ -461,7 +493,8 @@ function buildGame(dateKey: string, cls: ClassId | undefined, mode: GameMode, se
     theme: null,
     floorTier: 0,
     keeperBonus: 0,
-    mod: mode === "daily" ? activeMod(dateKey)?.id ?? null : null,
+    gold: 0,
+    mod: modOverride !== undefined ? modOverride : mode === "daily" ? activeMod(dateKey)?.id ?? null : null,
     shrine: null,
     openShrine: false,
     lever: null,
@@ -947,7 +980,7 @@ function strike(s: GameState, foe: Enemy) {
     foe.alive = false;
     s.stats.kills++;
     kindle(s, 1);
-    gainXp(s, killXp(foe), foe.x, foe.z);
+    onKill(s, foe);
     pushLog(s, `The ${def.name.toLowerCase()} comes apart.`, "good");
     if (foe.kind === "skeleton" && !foe.reassembled) {
       foe.reassembled = true;
@@ -1620,6 +1653,16 @@ function maw(s: GameState, moment: MawMoment, once = false) {
   s.maw.caption = { id: nid(), text };
 }
 
+/** A kill: experience always, and in endless runs a few coins to spend between floors. */
+function onKill(s: GameState, e: Enemy) {
+  gainXp(s, killXp(e), e.x, e.z);
+  if (s.mode !== "endless") return;
+  const base: Record<string, number> = { rat: 1, bat: 1, goblin: 3, skeleton: 3, guardian: 9, keeper: 8 };
+  const g = (base[e.kind] ?? 3) + (e.tier ?? 0);
+  s.gold += g;
+  float(s, e.x, e.z, `+${g}g`, "#ffd27a", 0.55);
+}
+
 /** XP a kill is worth (ascent enemies are worth more). */
 function killXp(e: Enemy): number {
   return (TUNING.killXp[e.kind] ?? 3) + (e.born === "ascent" ? 2 * e.tier : 0);
@@ -1780,7 +1823,7 @@ export function useAbility(s: GameState): boolean {
         e.alive = false;
         s.stats.kills++;
         kills++;
-        gainXp(s, killXp(e), e.x, e.z);
+        onKill(s, e);
         if (e.kind === "guardian") maw(s, "guardianFalls", true);
         if (e.kind === "skeleton" && !e.reassembled) {
           e.reassembled = true;
@@ -2085,7 +2128,7 @@ export function useItem(s: GameState, slot: number): boolean {
         if (e.hp <= 0) {
           e.alive = false;
           s.stats.kills++;
-          gainXp(s, killXp(e), e.x, e.z);
+          onKill(s, e);
         }
       }
       s.fx.shake = 0.6;

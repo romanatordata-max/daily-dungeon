@@ -5,7 +5,8 @@ import { Hero } from "./components/Hero";
 import { Title } from "./components/Title";
 import { TrophyCase } from "./components/TrophyCase";
 import { THEME_IDS, applyRunUpgrade, carryOf, upgradeChoices, classFor, type RunUpgrade, type GameMode, type GameState, type ThemeId } from "./game/engine";
-import { ClassPick, FloorCleared, RunOver, RunTitle, saveBest, type RunState } from "./components/RunScreens";
+import { ClassPick, FloorCleared, RunOver, RunTitle, modForFloor, saveBest, type RunState } from "./components/RunScreens";
+import type { ModId } from "./game/weekly";
 import { todayKey } from "./game/rng";
 import { hasTrophy, loadTrophies, saveTrophy, type Trophy } from "./game/trophies";
 import { dayResult } from "./game/history";
@@ -107,7 +108,8 @@ export default function App() {
       const { theme, bag } = drawTheme([]);
       setMode("endless");
       fadeTo(() => {
-        setRun({ seed: Math.random().toString(36).slice(2, 10), cls: c, floor: 1, theme, bag, dateKey: randomDateKey(), carry: null, relics: [], kills: 0, turns: 0 });
+        const mods = (["generous", "lightless", "restless", "hungry", "glass", "brittle"] as ModId[]).sort(() => Math.random() - 0.5);
+        setRun({ seed: Math.random().toString(36).slice(2, 10), cls: c, floor: 1, theme, bag, dateKey: randomDateKey(), carry: null, relics: [], kills: 0, turns: 0, mods });
         setRunId((n) => n + 1);
         setScreen("play");
       });
@@ -121,7 +123,7 @@ export default function App() {
       const r: RunState = { ...run, kills: run.kills + s.stats.kills, turns: run.turns + s.turn };
       if (s.status === "won") {
         r.carry = carryOf(s);
-        setChoices(upgradeChoices(r.carry, Math.random));
+        setChoices(upgradeChoices(r.carry, Math.random, run.floor + 1));
         r.relics = [...run.relics, run.dateKey];
         const nx = drawTheme(run.bag, run.theme);
         setNextTheme(nx.theme);
@@ -140,11 +142,16 @@ export default function App() {
     [run, fadeTo]
   );
 
-  const descend = useCallback((u: RunUpgrade) => {
+  const buy = useCallback((u: RunUpgrade) => {
+    setRun((r) => (r && r.carry ? { ...r, carry: applyRunUpgrade(r.carry, u) } : r));
+    sfx.play("pickup");
+  }, []);
+
+  const descend = useCallback(() => {
     if (!run) return;
     sfx.play("ui");
     fadeTo(() => {
-      setRun({ ...run, carry: run.carry ? applyRunUpgrade(run.carry, u) : null, floor: run.floor + 1, theme: nextTheme, dateKey: randomDateKey() });
+      setRun({ ...run, floor: run.floor + 1, theme: nextTheme, dateKey: randomDateKey() });
       setRunId((n) => n + 1);
       setScreen("play");
     });
@@ -229,7 +236,7 @@ export default function App() {
       )}
       {screen === "between" && run && (
         <div className="h-full overflow-y-auto dd-scroll">
-          <FloorCleared run={run} next={nextTheme} choices={choices} onDescend={descend} />
+          <FloorCleared run={run} next={nextTheme} choices={choices} onBuy={buy} onDescend={descend} />
         </div>
       )}
       {screen === "over" && run && over && (
@@ -279,7 +286,7 @@ export default function App() {
           key={`${mode}-${dateKey}-${runId}`}
           dateKey={mode === "endless" && run ? run.dateKey : dateKey}
           mode={mode}
-          endless={mode === "endless" && run ? { seed: run.seed, floor: run.floor, theme: run.theme, carry: run.carry } : undefined}
+          endless={mode === "endless" && run ? { seed: run.seed, floor: run.floor, theme: run.theme, carry: run.carry, mod: modForFloor(run, run.floor) } : undefined}
           onFloorDone={floorDone}
           cls={cls}
           runId={runId}

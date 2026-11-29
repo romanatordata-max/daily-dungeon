@@ -31,6 +31,7 @@ import { Renderer, floorVariant, type Cam } from "../game/renderer";
 import { TILE, type ClassId } from "../game/types";
 import { ChestModal } from "./ChestModal";
 import { ShrineModal } from "./ShrineModal";
+import { MODS } from "../game/weekly";
 import { EndScreen } from "./EndScreen";
 import {
   IconArrow,
@@ -669,6 +670,7 @@ export function GameView({
                   <div className="mt-1.5 flex flex-wrap items-center gap-1">
                     <Chip icon={<IconLantern className="h-3 w-3" />} label={`${s.player.lantern}`} tone="#ffb457" title="lantern radius" />
                     <Chip icon={<IconSword className="h-3 w-3" />} label={`${s.player.dmg}`} tone="#b8c4d0" title="damage" />
+                    {s.mode === "endless" && <Chip icon={<span className="font-pixel text-[9px] leading-none">◆</span>} label={`${s.gold}`} tone="#ffd27a" title="gold" />}
                     {s.wardCharges > 0 && <Chip icon={<IconRelic className="h-3 w-3" />} label={`WARD ${s.wardCharges}`} tone="#59a5ff" title="ward charges" />}
                     {s.brace && <Chip icon={<IconShield className="h-3 w-3" />} label="BRACED" tone="#b8c4d0" title="next blow blocked" />}
                     {s.smokeTurns > 0 && <Chip icon={<IconEye className="h-3 w-3" />} label={`SMOKE ${s.smokeTurns}`} tone="#8f9aa6" title="hidden" />}
@@ -741,6 +743,11 @@ export function GameView({
         <div className="pointer-events-none absolute inset-x-0 top-[36%] z-30 flex justify-center px-4">
           <PixPanel scale={2} className="dd-pop max-w-sm px-3 py-2 text-center">
             <p className="font-display text-[16px] tracking-wide text-bone">{s.mode === "endless" && s.theme ? `Floor ${s.floor}: ${THEMES[s.theme].name}` : "The ladder is behind you."}</p>
+            {s.mode === "endless" && s.mod && (
+              <p className="mt-1 font-pixel text-[9px] tracking-widest" style={{ color: MODS[s.mod].accent }}>
+                {MODS[s.mod].name.toUpperCase()} · {MODS[s.mod].blurb.replace(/[~^_*+=]/g, "").replace(" this week", " down here")}
+              </p>
+            )}
             {controls === "swipe" ? (
               <p className="mt-1 font-mono text-[11px] leading-relaxed text-stonelit">
                 <span className="text-bone/85">Swipe up</span> to walk · <span className="text-bone/85">left / right</span> to turn

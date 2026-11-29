@@ -2,6 +2,7 @@
 import { CLASSES, CLASS_ORDER, ITEMS } from "../game/content";
 import { useState } from "react";
 import { THEMES, relicOf, type RunCarry, type RunUpgrade, type ThemeId } from "../game/engine";
+import { MODS, type ModId } from "../game/weekly";
 import type { ClassId } from "../game/types";
 import { EmberField } from "./Atmosphere";
 import { Logo } from "./Logo";
@@ -23,6 +24,13 @@ export interface RunState {
   relics: string[];
   kills: number;
   turns: number;
+  /** The run's modifier order: one strikes every fifth floor. */
+  mods: ModId[];
+}
+
+/** The modifier on a floor of this run, if any (floors 5, 10, 15, ...). */
+export function modForFloor(run: { mods: ModId[] }, floor: number): ModId | null {
+  return floor % 5 === 0 ? run.mods[(floor / 5 - 1) % run.mods.length] : null;
 }
 
 const BEST = "oldmaw.endless.best.v1";
@@ -281,8 +289,10 @@ function RelicRow({ keys }: { keys: string[] }) {
 }
 
 /** The breather between floors: what you found, what you carry, and the way down. */
-export function FloorCleared({ run, next, choices, onDescend }: { run: RunState; next: ThemeId; choices: RunUpgrade[]; onDescend: (u: RunUpgrade) => void }) {
-  const [pick, setPick] = useState<number | null>(null);
+export function FloorCleared({ run, next, choices, onBuy, onDescend }: { run: RunState; next: ThemeId; choices: RunUpgrade[]; onBuy: (u: RunUpgrade) => void; onDescend: () => void }) {
+  const [bought, setBought] = useState<number[]>([]);
+  const gold = run.carry?.gold ?? 0;
+  const nextMod = modForFloor(run, run.floor + 1);
   const got = relicOf({ dateKey: run.relics[run.relics.length - 1], mode: "endless" });
   const healed = run.carry ? Math.ceil(run.carry.maxHp * 0.5) : 0;
   return (
@@ -294,8 +304,8 @@ export function FloorCleared({ run, next, choices, onDescend }: { run: RunState;
         <h2 className="mt-2 font-display text-[32px] leading-none" style={{ color: HI.gold, textShadow: "3px 3px 0 #07090c" }}>
           CLEARED
         </h2>
-        <div className="mt-4 flex justify-center" style={{ filter: "drop-shadow(0 0 16px rgba(255,201,77,0.45))" }}>
-          <RelicSprite relic={got} size={84} />
+        <div className="mt-2 flex justify-center" style={{ filter: "drop-shadow(0 0 16px rgba(255,201,77,0.45))" }}>
+          <RelicSprite relic={got} size={60} />
         </div>
         <p className="mt-2 font-mono text-[11.5px] text-[#c8ced4]">
           {rich(`You took ^${got.name}^.`)}
@@ -305,27 +315,31 @@ export function FloorCleared({ run, next, choices, onDescend }: { run: RunState;
       <CarryPanel run={run} />
       <p className="mt-2 text-center font-mono text-[10.5px] text-[#8f9aa6]">{rich(`You rest on the way down: ~${healed}~ health back.`)}</p>
 
-      <div className="mt-4">
-        <PixTitle color="#8f9aa6">
-          <span className="block text-center text-[8px] tracking-[0.25em]">RELICS THIS RUN</span>
-        </PixTitle>
-        <RelicRow keys={run.relics} />
-      </div>
 
       <div className="mt-5">
-        <PixTitle color={HI.amber}>
-          <span className="block text-center text-[10px] tracking-[0.25em]">TAKE ONE FOR THE WAY DOWN</span>
-        </PixTitle>
+        <div className="flex items-center justify-between px-1">
+          <PixTitle color={HI.amber}>
+            <span className="text-[10px] tracking-[0.25em]">THE PEDLAR ON THE ROPE</span>
+          </PixTitle>
+          <span className="border-2 border-[#07090c] bg-[#2a2116] px-2 py-0.5 font-pixel text-[11px] text-[#ffd27a]" style={{ boxShadow: "inset 0 0 0 1px #c9922e" }}>
+            ◆ {gold}
+          </span>
+        </div>
         <div className="mt-2 space-y-2">
           {choices.map((u, i) => {
             const accent = u.kind === "hp" ? HI.blood : u.kind === "xp" ? "#9fd8ff" : u.kind === "dmg" ? HI.amber : ITEMS[u.item].accent;
-            const on = pick === i;
+            const done = bought.includes(i);
+            const can = !done && gold >= u.price;
             return (
               <button
                 key={i}
-                onClick={() => setPick(i)}
-                className="flex w-full items-center gap-3 border-2 border-[#07090c] bg-[#1c2026] p-1.5 text-left transition-[filter,transform] hover:brightness-125 active:translate-y-px"
-                style={{ boxShadow: on ? `inset 0 0 0 2px ${accent}, 0 0 12px ${accent}55` : "inset 0 2px 0 #3a424b, inset 0 -2px 0 #0b0d10" }}
+                disabled={!can}
+                onClick={() => {
+                  onBuy(u);
+                  setBought([...bought, i]);
+                }}
+                className="flex w-full items-center gap-3 border-2 border-[#07090c] bg-[#1c2026] p-1.5 text-left transition-[filter,transform] hover:brightness-125 active:translate-y-px disabled:hover:brightness-100"
+                style={{ boxShadow: "inset 0 2px 0 #3a424b, inset 0 -2px 0 #0b0d10", opacity: done ? 0.45 : can ? 1 : 0.7 }}
               >
                 <PixSlot size={46} ring={accent}>
                   {u.kind === "item" ? (
@@ -342,19 +356,31 @@ export function FloorCleared({ run, next, choices, onDescend }: { run: RunState;
                   </span>
                   <span className="mt-0.5 block font-mono text-[10.5px] leading-snug text-[#d8dde2]/80">{u.line}</span>
                 </span>
+                <span
+                  className="shrink-0 border-2 border-[#07090c] px-1.5 py-1 font-pixel text-[10px]"
+                  style={{ background: done ? "#1c2026" : can ? "#2a2116" : "#2a0806", color: done ? "#8f9aa6" : can ? "#ffd27a" : "#ff6a5c" }}
+                >
+                  {done ? "BOUGHT" : `◆ ${u.price}`}
+                </span>
               </button>
             );
           })}
         </div>
+        <p className="mt-1.5 text-center font-mono text-[10px] text-[#6b7683]">{rich("Kills drop ^gold^. Buy what you can afford, or move on.", HI.bone)}</p>
       </div>
 
       <div className="mt-auto pt-5">
         <p className="mb-2 text-center font-mono text-[10.5px] italic text-[#a9b4be]">
           Below: <span style={{ color: HI.amber }}>{THEMES[next].name}</span>. {THEMES[next].line}
         </p>
-        <button onClick={() => pick !== null && onDescend(choices[pick])} disabled={pick === null} className={`${bigBtn} disabled:opacity-40`}>
+        {nextMod && (
+          <p className="mb-2 text-center font-mono text-[10.5px] leading-snug" style={{ color: MODS[nextMod].accent }}>
+            <span className="font-pixel text-[9px] tracking-widest">{MODS[nextMod].name.toUpperCase()}</span> · {rich(MODS[nextMod].blurb.replace(" this week", " down there"))}
+          </p>
+        )}
+        <button onClick={onDescend} className={bigBtn}>
           <span className="relative font-pixel text-[18px] tracking-[0.18em] text-[#ffb457]" style={{ textShadow: "2px 2px 0 #07090c" }}>
-            {pick === null ? "CHOOSE ONE ABOVE" : `DROP TO FLOOR ${run.floor + 1}`}
+            DROP TO FLOOR {run.floor + 1}
           </span>
         </button>
       </div>
