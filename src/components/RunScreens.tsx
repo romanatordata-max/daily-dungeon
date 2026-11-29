@@ -27,6 +27,8 @@ export interface RunState {
   turns: number;
   /** The run's modifier order: one strikes every fifth floor. */
   mods: ModId[];
+  /** The floor just cleared: was its relic snatched from under the guardian? */
+  lastSnatch?: { xp: number; gold: number } | null;
 }
 
 /** The modifier on a floor of this run, if any (floors 5, 10, 15, ...). */
@@ -363,8 +365,9 @@ export function FloorCleared({ run, next, choices, onBuy, onReroll, onDescend, o
           <RelicSprite relic={got} size={60} />
         </div>
         <p className="mt-2 font-mono text-[11.5px] text-[#c8ced4]">
-          {rich(`You took ^${got.name}^.`)}
+          {rich(run.lastSnatch ? `You snatched ^${got.name}^ from under its guardian.` : `You took ^${got.name}^.`)}
         </p>
+        {run.lastSnatch && <SnatchNote xp={run.lastSnatch.xp} gold={run.lastSnatch.gold} />}
       </div>
 
       <CarryPanel run={run} />
@@ -526,6 +529,19 @@ export function RunOver({ run, cause, record, prof, bones, onAgain, onTitle }: {
         </button>
       </div>
     </Shell>
+  );
+}
+
+/** The relic was snatched with its guardian still standing: what the nerve paid. */
+export function SnatchNote({ xp, gold, bones }: { xp: number; gold?: number; bones?: number }) {
+  const parts = [`+${xp} XP for nerve`, gold ? `+${gold} gold` : "", bones ? `+${bones} bones` : ""].filter(Boolean);
+  return (
+    <span className="mt-2 inline-flex items-center gap-2 border-2 border-[#07090c] bg-[#2a2116] px-2.5 py-1" style={{ boxShadow: "inset 0 2px 0 #c9922e" }}>
+      <span className="font-pixel text-[9px] tracking-widest" style={{ color: HI.gold }}>
+        SNATCHED
+      </span>
+      <span className="font-mono text-[10.5px] text-[#d8dde2]">{parts.join(" · ")}</span>
+    </span>
   );
 }
 

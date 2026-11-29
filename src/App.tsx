@@ -13,6 +13,7 @@ import { ConsentCard } from "./components/RunScreens";
 import { todayKey } from "./game/rng";
 import { hasTrophy, loadTrophies, saveTrophy, type Trophy } from "./game/trophies";
 import { dayResult } from "./game/history";
+import { TUNING } from "./game/tuning";
 import { awardRun, profForEndless, type ProfAward } from "./game/proficiency";
 import { bonesForEndless, earnBones, runPerks } from "./game/bones";
 
@@ -151,6 +152,7 @@ export default function App() {
         track("floor_cleared", { mode: "endless", hero: run.cls, floor: run.floor, theme: run.theme, modifier: s.mod, snatched: !!s.stats.snatched, turns: s.turn, hp: s.player.hp, max_hp: s.player.maxHp, level: s.player.level, gold: s.gold, kills: s.stats.kills });
 
         r.relics = [...run.relics, run.dateKey];
+        r.lastSnatch = s.stats.snatched ? { xp: s.stats.nerveXp ?? 0, gold: TUNING.snatchGold + 2 * s.floorTier } : null;
         const nx = drawTheme(run.bag, run.theme);
         setNextTheme(nx.theme);
         r.bag = nx.bag;

@@ -77,7 +77,7 @@ export interface GameState {
   abilityCd: number;
   floats: FloatText[];
   fx: { shake: number; hurt: number; pickup: number; collapsePulse: number };
-  stats: { kills: number; chests: number; steps: number; deepest: number; relicTurn: number; hpTrail: number[]; snatched?: boolean };
+  stats: { kills: number; chests: number; steps: number; deepest: number; relicTurn: number; hpTrail: number[]; snatched?: boolean; nerveXp?: number };
   rng: RNG;
   nextId: number;
   waves: number;
@@ -1038,6 +1038,12 @@ function takeRelic(s: GameState) {
     s.stats.snatched = true;
     pushLog(s, `You lift the relic from under the guardian's nose. The floor cracks.`, "gold");
     float(s, s.player.x, s.player.z, "SNATCHED", "#ffc94d", 1.5);
+    // nerve is worth something: half what the fight would have taught you
+    const g0 = s.enemies.find((e) => e.alive && e.kind === "guardian");
+    if (g0) {
+      s.stats.nerveXp = Math.round(killXp(g0) / 2);
+      gainXp(s, s.stats.nerveXp, s.player.x, s.player.z);
+    }
     if (s.mode === "endless") {
       const g = TUNING.snatchGold + 2 * s.floorTier;
       s.gold += g;

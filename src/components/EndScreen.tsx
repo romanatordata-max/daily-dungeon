@@ -1,4 +1,6 @@
 import { BonesLine } from "./pix";
+import { SnatchNote } from "./RunScreens";
+import { SNATCH_BONES } from "../game/bones";
 import { CLASSES } from "../game/content";
 import { relicOf, type GameState } from "../game/engine";
 
@@ -87,7 +89,19 @@ export function EndScreen({
 
         <p className="text-center font-mono text-[12px] leading-relaxed text-[#c8ced4]">
           {won ? (
-            rich(`You climbed the =ladder= with ^${relic.name}^ under one arm and grit in your teeth.`, HI.bone)
+            <>
+              {rich(
+                s.stats.snatched
+                  ? `You snatched ^${relic.name}^ from under its guardian and climbed the =ladder= with it chasing you.`
+                  : `You climbed the =ladder= with ^${relic.name}^ under one arm and grit in your teeth.`,
+                HI.bone
+              )}
+              {s.stats.snatched && (
+                <span className="mt-1 flex justify-center">
+                  <SnatchNote xp={s.stats.nerveXp ?? 0} bones={practice ? 0 : SNATCH_BONES} />
+                </span>
+              )}
+            </>
           ) : (
             <>
               <span style={{ color: HI.blood }}>{s.cause || "The dungeon kept you."}</span>{" "}
