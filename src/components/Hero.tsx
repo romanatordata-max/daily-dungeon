@@ -5,7 +5,7 @@ import { isOnboarded, setOnboarded, setTurnMode } from "../game/prefs";
 import { HowToPlay, TurnChoice } from "./Title";
 import type { ClassId } from "../game/types";
 import { EmberField } from "./Atmosphere";
-import { ABILITY_ICONS, HI, PixIcon, PixPanel, PixSlot, PixTitle, WEAPON_ICONS, emph, rich, skinPal } from "./pix";
+import { ABILITY_ICONS, HI, PixIcon, PixPanel, PixSlot, PixTitle, WEAPON_ICONS, emph, rich, skinPal, BackBtn } from "./pix";
 import { equippedSkin } from "../game/proficiency";
 
 /** Why each hero goes down today. One is picked per day, so the same date always reads the same. */
@@ -84,11 +84,7 @@ export function Hero({ cls, dateKey, mode = "daily", onEnter, onBack, leaving }:
       <div className="pointer-events-none absolute inset-0 dd-scan opacity-35" />
 
       <div className="relative mx-auto flex w-full max-w-sm flex-1 flex-col px-4 pb-6 pt-6">
-        <button onClick={onBack} disabled={leaving} className="self-start">
-          <PixTitle color="#8f9aa6">
-            <span className="text-[9px]">◂ BACK</span>
-          </PixTitle>
-        </button>
+        <BackBtn onClick={onBack} disabled={leaving} />
 
         {/* who */}
         <div className="dd-rise mt-2 text-center">

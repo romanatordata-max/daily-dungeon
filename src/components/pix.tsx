@@ -136,7 +136,8 @@ export const ITEM_ICONS: Record<ItemId, string[]> = {
 };
 
 /** Menu icons, in the same 12x12 hand-pixelled style as the items. */
-export const MENU_ICONS: Record<"trophy" | "help" | "settings", string[]> = {
+export const MENU_ICONS: Record<"trophy" | "help" | "settings" | "back", string[]> = {
+  back: ["....k.......", "...kBk......", "..kBBk......", ".kBBBkkkkkk.", "kBBBBBBBBBBk", "kbBBBBBBBBBk", ".kbBBkkkkkk.", "..kbBk......", "...kbk......", "....k......."],
   trophy: ["..kkkkkkkk..", "kkkYYYYyykkk", "kykYYYYyykyk", "kykYYYyyykyk", ".kkYYyyyykk.", "...kYyyyk...", "....kyyk....", ".....kk.....", "....kyyk....", "...kyyyyk...", "..kkkkkkkk.."],
   help: ["...kkkkk....", "..kBBBBBk...", ".kBBkkkBBk..", ".kBk...kBk..", "..k...kBBk..", ".....kBBk...", "....kBBk....", "....kBk.....", ".....k......", "....kBk.....", "....kkk....."],
   settings: [".....kk.....", "..k.kSSk.k..", ".kSkSSSSkSk.", "..kSSssSSk..", ".kSSkkkkSSk.", "kSSsk..ksSSk", "kSSsk..ksSSk", ".kSSkkkkSSk.", "..kSSssSSk..", ".kSkSSSSkSk.", "..k.kSSk.k..", ".....kk....."],
@@ -255,4 +256,13 @@ export function skinPal(cls: ClassId, k: { pal: { blade: [string, string, string
   if (cls === "wizard") return { w: b1, P: k.pal.gem ?? "#a473ff", U: "#ffffff" };
   if (cls === "explorer") return { W: b2, y: k.pal.trim[1], w: k.pal.grip };
   return { I: b2, i: b1, y: k.pal.trim[1], w: k.pal.grip };
+}
+
+/** The back arrow, top-left on every screen that has one. */
+export function BackBtn({ onClick, disabled }: { onClick: () => void; disabled?: boolean }) {
+  return (
+    <button onClick={onClick} disabled={disabled} aria-label="Back" title="Back" className="-ml-1 -mt-1 self-start p-1 opacity-80 transition-[opacity,transform] hover:opacity-100 active:-translate-x-px">
+      <PixIcon rows={MENU_ICONS.back} size={26} />
+    </button>
+  );
 }

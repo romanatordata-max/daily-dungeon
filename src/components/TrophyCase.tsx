@@ -7,7 +7,7 @@ import { prettyDate } from "../game/rng";
 import type { Trophy } from "../game/trophies";
 import type { ClassId } from "../game/types";
 import { EmberField } from "./Atmosphere";
-import { HI, PixCloseBanner, PixIcon, PixPanel, PixSlot, PixTitle, WEAPON_ICONS, rich, skinPal } from "./pix";
+import { HI, PixCloseBanner, PixIcon, PixPanel, PixSlot, PixTitle, WEAPON_ICONS, rich, skinPal, BackBtn } from "./pix";
 import { RelicSprite } from "./RelicArt";
 import { PROF_LEVELS, PROF_MAX, SKINS, levelFor, levelProgress, profXp } from "../game/proficiency";
 
@@ -26,11 +26,7 @@ export function TrophyCase({ trophies, onBack }: { trophies: Trophy[]; onBack: (
       <div className="pointer-events-none absolute inset-0 dd-scan opacity-35" />
 
       <div className="relative mx-auto w-full max-w-md px-4 pb-8 pt-6">
-        <button onClick={onBack} className="self-start">
-          <PixTitle color="#8f9aa6">
-            <span className="text-[9px]">◂ BACK</span>
-          </PixTitle>
-        </button>
+        <BackBtn onClick={onBack} />
 
         <header className="dd-rise mt-3 text-center">
           <PixTitle color={HI.gold}>

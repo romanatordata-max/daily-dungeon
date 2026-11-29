@@ -6,7 +6,7 @@ import { MODS, type ModId } from "../game/weekly";
 import type { ClassId } from "../game/types";
 import { EmberField } from "./Atmosphere";
 import { Logo } from "./Logo";
-import { HI, ITEM_ICONS, MENU_ICONS, PixIcon, PixPanel, PixSlot, PixTitle, WEAPON_ICONS, rich } from "./pix";
+import { HI, ITEM_ICONS, MENU_ICONS, PixIcon, PixPanel, PixSlot, PixTitle, WEAPON_ICONS, rich, BackBtn } from "./pix";
 import { RelicSprite } from "./RelicArt";
 import { GauntletEntry, HowToPlay, Settings } from "./Title";
 import { ProfPanel } from "./EndScreen";
@@ -189,11 +189,7 @@ export function ClassPick({ onPick, onBack }: { onPick: (c: ClassId) => void; on
   const best = loadBest();
   return (
     <Shell>
-      <button onClick={onBack} className="self-start">
-        <PixTitle color="#8f9aa6">
-          <span className="text-[9px]">◂ BACK</span>
-        </PixTitle>
-      </button>
+      <BackBtn onClick={onBack} />
       <div className="mt-3 text-center">
         <PixTitle color={HI.bone}>
           <span className="text-[18px]">CHOOSE WHO GOES DOWN</span>
