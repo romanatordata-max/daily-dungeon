@@ -7,6 +7,7 @@ import { TrophyCase } from "./components/TrophyCase";
 import { THEME_IDS, applyRunUpgrade, carryOf, upgradeChoices, classFor, type RunUpgrade, type GameMode, type GameState, type ThemeId } from "./game/engine";
 import { ClassPick, FloorCleared, RunOver, RunTitle, modForFloor, saveBest, type RunState } from "./components/RunScreens";
 import type { ModId } from "./game/weekly";
+import { clearRun, loadRun, restoreGame, saveRun, serializeGame } from "./game/save";
 import { todayKey } from "./game/rng";
 import { hasTrophy, loadTrophies, saveTrophy, type Trophy } from "./game/trophies";
 import { dayResult } from "./game/history";
@@ -57,6 +58,8 @@ export default function App() {
   const [nextTheme, setNextTheme] = useState<ThemeId>("ossuary");
   const [over, setOver] = useState<{ cause: string; record: boolean; prof: ProfAward } | null>(null);
   const [choices, setChoices] = useState<RunUpgrade[]>([]);
+  const [restore, setRestore] = useState<GameState | undefined>(undefined);
+  const [saved, setSaved] = useState(() => loadRun<RunState>());
   const [trophies, setTrophies] = useState<Trophy[]>([]);
   const [soundOn, setSoundOn] = useState(true);
   const [dark, setDark] = useState(false);
@@ -112,6 +115,9 @@ export default function App() {
       setFadeMs(FADE_OUT_MS);
       setDark(true);
       window.setTimeout(() => {
+        clearRun();
+        setSaved(null);
+        setRestore(undefined);
         const mods = (["generous", "lightless", "restless", "hungry", "glass", "brittle"] as ModId[]).sort(() => Math.random() - 0.5);
         setRun({ seed: Math.random().toString(36).slice(2, 10), cls: c, floor: 1, theme, bag, dateKey: randomDateKey(), carry: null, relics: [], kills: 0, turns: 0, mods });
         setRunId((n) => n + 1);
@@ -131,14 +137,19 @@ export default function App() {
       const r: RunState = { ...run, kills: run.kills + s.stats.kills, turns: run.turns + s.turn };
       if (s.status === "won") {
         r.carry = carryOf(s);
-        setChoices(upgradeChoices(r.carry, Math.random, run.floor + 1));
+
         r.relics = [...run.relics, run.dateKey];
         const nx = drawTheme(run.bag, run.theme);
         setNextTheme(nx.theme);
         r.bag = nx.bag;
+        const ch = upgradeChoices(r.carry, Math.random, run.floor + 1);
+        setChoices(ch);
+        saveRun({ run: r, where: "between", between: { choices: ch, nextTheme: nx.theme } });
         setRun(r);
         fadeTo(() => setScreen("between"));
       } else {
+        clearRun();
+        setSaved(null);
         const record = saveBest(run.floor, run.cls);
         const cleared = run.floor - 1;
         const prof = awardRun(`E:${run.seed}`, run.cls, s.player.xp, false, profForEndless(cleared, s.player.xp));
@@ -150,15 +161,65 @@ export default function App() {
     [run, fadeTo]
   );
 
-  const buy = useCallback((u: RunUpgrade) => {
-    setRun((r) => (r && r.carry ? { ...r, carry: applyRunUpgrade(r.carry, u) } : r));
-    sfx.play("pickup");
-  }, []);
+  const buy = useCallback(
+    (u: RunUpgrade) => {
+      setRun((r) => {
+        if (!r || !r.carry) return r;
+        const n = { ...r, carry: applyRunUpgrade(r.carry, u) };
+        saveRun({ run: n, where: "between", between: { choices: choices.filter((c) => c !== u), nextTheme } });
+        return n;
+      });
+      sfx.play("pickup");
+    },
+    [choices, nextTheme]
+  );
+
+  /** Mid-floor save: the run plus the floor exactly as it stands. */
+  const autosave = useCallback(
+    (s: GameState) => {
+      if (run) saveRun({ run, where: "play", game: serializeGame(s) });
+    },
+    [run]
+  );
+  const saveQuit = useCallback(
+    (s: GameState) => {
+      autosave(s);
+      setSaved(loadRun<RunState>());
+      fadeTo(() => setScreen("title"));
+    },
+    [autosave, fadeTo]
+  );
+  const quitFromPedlar = useCallback(() => {
+    setSaved(loadRun<RunState>());
+    fadeTo(() => setScreen("title"));
+  }, [fadeTo]);
+
+  const continueRun = useCallback(() => {
+    const sv = loadRun<RunState>();
+    if (!sv) return;
+    sfx.init();
+    sfx.play("ui");
+    setMode("endless");
+    fadeTo(() => {
+      setRun(sv.run);
+      if (sv.where === "between" && sv.between) {
+        setChoices(sv.between.choices as RunUpgrade[]);
+        setNextTheme(sv.between.nextTheme as ThemeId);
+        setRestore(undefined);
+        setScreen("between");
+      } else {
+        setRestore(sv.game ? restoreGame(sv.game) : undefined);
+        setRunId((n) => n + 1);
+        setScreen("play");
+      }
+    });
+  }, [fadeTo]);
 
   const descend = useCallback(() => {
     if (!run) return;
     sfx.play("ui");
     fadeTo(() => {
+      setRestore(undefined);
       setRun({ ...run, floor: run.floor + 1, theme: nextTheme, dateKey: randomDateKey() });
       setRunId((n) => n + 1);
       setScreen("play");
@@ -205,6 +266,8 @@ export default function App() {
       {ENDLESS && screen === "title" && (
         <div className="h-full overflow-y-auto dd-scroll">
           <RunTitle
+            saved={saved ? { floor: saved.run.floor, cls: saved.run.cls, where: saved.where } : null}
+            onContinue={continueRun}
             dateKey={dateKey}
             onTrophies={() => setScreen("trophies")}
             trophyCount={trophies.length}
@@ -253,7 +316,7 @@ export default function App() {
       )}
       {screen === "between" && run && (
         <div className="h-full overflow-y-auto dd-scroll">
-          <FloorCleared run={run} next={nextTheme} choices={choices} onBuy={buy} onDescend={descend} />
+          <FloorCleared run={run} next={nextTheme} choices={choices} onBuy={buy} onDescend={descend} onSaveQuit={quitFromPedlar} />
         </div>
       )}
       {screen === "over" && run && over && (
@@ -311,10 +374,20 @@ export default function App() {
           dateKey={mode === "endless" && run ? run.dateKey : dateKey}
           mode={mode}
           endless={mode === "endless" && run ? { seed: run.seed, floor: run.floor, theme: run.theme, carry: run.carry, mod: modForFloor(run, run.floor) } : undefined}
+          restore={mode === "endless" ? restore : undefined}
+          onAutosave={autosave}
+          onSaveQuit={saveQuit}
           onFloorDone={floorDone}
           cls={cls}
           runId={runId}
-          onTitle={() => setScreen("title")}
+          onTitle={() => {
+            // abandoning an endless run throws its save away too
+            if (mode === "endless") {
+              clearRun();
+              setSaved(null);
+            }
+            setScreen("title");
+          }}
           onTrophies={() => setScreen("trophies")}
           onVictory={onVictory}
           soundOn={soundOn}

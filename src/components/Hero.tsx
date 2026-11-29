@@ -133,7 +133,12 @@ export function Hero({ cls, dateKey, mode = "daily", onEnter, onBack, leaving }:
         {/* kit */}
         <div className="dd-rise mt-2.5 space-y-1.5" style={{ animationDelay: "130ms" }}>
           {row(WEAPON_ICONS[cls], "WEAPON", skin.name, `Strikes ${def.reach} tile${def.reach > 1 ? "s" : ""} ahead for ${def.dmg} damage.`)}
-          {row(ABILITY_ICONS[cls], "ABILITY", def.ability, def.abilityDesc)}
+          {row(
+            ABILITY_ICONS[cls],
+            "ABILITY",
+            def.ability,
+            mode === "endless" ? (cls === "explorer" ? def.abilityDesc.replace(/\d uses a run/, "1 use per floor") : def.abilityDesc.replace(/(\d) uses a run/, "$1 uses per floor")) : def.abilityDesc
+          )}
           {row(PASSIVE_ICON, "PASSIVE", passiveName, passiveBody)}
         </div>
 
@@ -160,7 +165,7 @@ export function Hero({ cls, dateKey, mode = "daily", onEnter, onBack, leaving }:
         >
           <span className="pointer-events-none absolute inset-y-0 -left-1/3 w-1/3 dd-sweep" style={{ background: `linear-gradient(90deg, transparent, ${def.accent}2e, transparent)` }} />
           <span className="relative font-pixel text-[17px] tracking-[0.16em]" style={{ color: def.accent, textShadow: "2px 2px 0 #07090c" }}>
-            ENTER THE LABYRINTH
+            {mode === "gauntlet" ? "ENTER THE GAUNTLET" : "ENTER THE OLD MAW"}
           </span>
         </button>
       </div>

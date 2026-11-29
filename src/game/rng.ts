@@ -20,9 +20,22 @@ export function mulberry32(a: number) {
 }
 
 export class RNG {
-  private r: () => number;
+  /** mulberry32 state, kept as a plain field so a run in progress can be saved and restored. */
+  t: number;
   constructor(seed: number | string) {
-    this.r = mulberry32(typeof seed === "string" ? hashStr(seed) : seed >>> 0);
+    this.t = (typeof seed === "string" ? hashStr(seed) : seed >>> 0) >>> 0;
+  }
+  private r(): number {
+    this.t = (this.t + 0x6d2b79f5) >>> 0;
+    const t = this.t;
+    let x = Math.imul(t ^ (t >>> 15), 1 | t);
+    x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+  }
+  static fromState(t: number): RNG {
+    const r = new RNG(0);
+    r.t = t >>> 0;
+    return r;
   }
   next(): number {
     return this.r();

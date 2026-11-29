@@ -333,6 +333,10 @@ export function classFor(dateKey: string, mode: GameMode = "daily"): ClassId {
 
 let uid = 1;
 const nid = () => uid++;
+/** After restoring a saved run, keep new ids clear of the ones already in it. */
+export function bumpIds(above: number) {
+  uid = Math.max(uid, above + 1);
+}
 
 export function classForDate(key: string): ClassId {
   const order: ClassId[] = ["warrior", "rogue", "wizard", "explorer"];

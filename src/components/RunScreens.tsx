@@ -69,6 +69,8 @@ function Shell({ children, glow = "rgba(255,160,70,0.13)" }: { children: React.R
 const bigBtn = "dd-descend relative flex w-full items-center justify-center overflow-hidden py-3.5";
 
 export function RunTitle({
+  saved,
+  onContinue,
   onBegin,
   onDaily,
   onGauntlet,
@@ -80,6 +82,8 @@ export function RunTitle({
   soundOn,
   onToggleSound,
 }: {
+  saved: { floor: number; cls: ClassId; where: "play" | "between" } | null;
+  onContinue: () => void;
   onBegin: () => void;
   onDaily: () => void;
   onGauntlet: () => void;
@@ -111,10 +115,26 @@ export function RunTitle({
       <div className="flex-1 py-4" />
 
       <div className="dd-rise space-y-2.5" style={{ animationDelay: "180ms" }}>
-        <button onClick={onBegin} className={bigBtn}>
-          <span className="relative font-pixel text-[20px] tracking-[0.18em] text-[#ffb457]" style={{ textShadow: "2px 2px 0 #07090c" }}>
-            BEGIN A RUN
-          </span>
+        {saved && (
+          <button onClick={onContinue} className={bigBtn}>
+            <span className="relative flex flex-col items-center">
+              <span className="font-pixel text-[18px] tracking-[0.16em] text-[#ffb457]" style={{ textShadow: "2px 2px 0 #07090c" }}>
+                CONTINUE DESCENT
+              </span>
+              <span className="mt-1 font-pixel text-[8px] tracking-[0.25em]" style={{ color: CLASSES[saved.cls].accent }}>
+                {CLASSES[saved.cls].name.toUpperCase()} · FLOOR {saved.where === "between" ? `${saved.floor} CLEARED` : saved.floor}
+              </span>
+            </span>
+          </button>
+        )}
+        <button onClick={onBegin} className={saved ? "dd-pixbtn w-full py-3 font-pixel text-[11px] tracking-[0.18em] text-bone" : bigBtn}>
+          {saved ? (
+            "NEW RUN"
+          ) : (
+            <span className="relative font-pixel text-[20px] tracking-[0.18em] text-[#ffb457]" style={{ textShadow: "2px 2px 0 #07090c" }}>
+              BEGIN A RUN
+            </span>
+          )}
         </button>
         <button onClick={onDaily} className="dd-pixbtn flex w-full items-center justify-center gap-2 px-3 py-2.5 font-pixel text-[11px] tracking-[0.18em] text-bone">
           DAILY DESCENT
@@ -289,7 +309,7 @@ function RelicRow({ keys }: { keys: string[] }) {
 }
 
 /** The breather between floors: what you found, what you carry, and the way down. */
-export function FloorCleared({ run, next, choices, onBuy, onDescend }: { run: RunState; next: ThemeId; choices: RunUpgrade[]; onBuy: (u: RunUpgrade) => void; onDescend: () => void }) {
+export function FloorCleared({ run, next, choices, onBuy, onDescend, onSaveQuit }: { run: RunState; next: ThemeId; choices: RunUpgrade[]; onBuy: (u: RunUpgrade) => void; onDescend: () => void; onSaveQuit: () => void }) {
   const [bought, setBought] = useState<number[]>([]);
   const gold = run.carry?.gold ?? 0;
   const nextMod = modForFloor(run, run.floor + 1);
@@ -382,6 +402,9 @@ export function FloorCleared({ run, next, choices, onBuy, onDescend }: { run: Ru
           <span className="relative font-pixel text-[18px] tracking-[0.18em] text-[#ffb457]" style={{ textShadow: "2px 2px 0 #07090c" }}>
             DROP TO FLOOR {run.floor + 1}
           </span>
+        </button>
+        <button onClick={onSaveQuit} className="dd-pixbtn mt-2 w-full py-2.5 font-pixel text-[10px] tracking-widest text-[#ffd27a]">
+          SAVE &amp; QUIT
         </button>
       </div>
     </Shell>

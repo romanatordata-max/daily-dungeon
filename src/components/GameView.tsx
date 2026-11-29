@@ -86,7 +86,10 @@ export function GameView({
   runId,
   mode = "daily",
   endless,
+  restore,
   onFloorDone,
+  onAutosave,
+  onSaveQuit,
   onTitle,
   onTrophies,
   onVictory,
@@ -98,6 +101,10 @@ export function GameView({
   runId: number;
   mode?: GameMode;
   endless?: EndlessOpts;
+  /** Endless runs: a saved floor to pick up exactly where it was left. */
+  restore?: GameState;
+  onAutosave?: (s: GameState) => void;
+  onSaveQuit?: (s: GameState) => void;
   /** Endless runs: called once the floor is over (won = down the shaft, lost = the run ends). */
   onFloorDone?: (s: GameState) => void;
   onTitle: () => void;
@@ -109,11 +116,27 @@ export function GameView({
   const [, force] = useReducer((n: number) => n + 1, 0);
   const gameRef = useRef<GameState | null>(null);
   if (!gameRef.current || gameRef.current.dateKey !== dateKey || (gameRef.current as GameState & { _run?: number })._run !== runId) {
-    const g = createGame(dateKey, cls, mode, endless) as GameState & { _run?: number };
+    const g = (restore ?? createGame(dateKey, cls, mode, endless)) as GameState & { _run?: number };
     g._run = runId;
     gameRef.current = g;
   }
   const s = gameRef.current;
+
+  // endless runs: save the floor as it stands if the page is hidden or closed (phones kill tabs)
+  useEffect(() => {
+    if (mode !== "endless" || !onAutosave) return;
+    const save = () => {
+      const g = gameRef.current;
+      if (g && g.status === "playing") onAutosave(g);
+    };
+    const vis = () => document.hidden && save();
+    window.addEventListener("pagehide", save);
+    document.addEventListener("visibilitychange", vis);
+    return () => {
+      window.removeEventListener("pagehide", save);
+      document.removeEventListener("visibilitychange", vis);
+    };
+  }, [mode, onAutosave]);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const wrapRef = useRef<HTMLDivElement | null>(null);
@@ -942,6 +965,18 @@ export function GameView({
               >
                 SWIPE TURNING: <span style={{ color: "#ffb457" }}>{turnMode === "inverted" ? "INVERTED" : "STANDARD"}</span>
               </button>
+              {s.mode === "endless" && onSaveQuit && (
+                <button
+                  onClick={() => {
+                    setPaused(false);
+                    onSaveQuit(s);
+                  }}
+                  className="dd-pixbtn px-4 py-3 font-pixel text-[10px] tracking-widest text-[#ffd27a]"
+                  style={{ borderColor: "rgba(255,210,122,0.45)" }}
+                >
+                  SAVE &amp; QUIT
+                </button>
+              )}
               <button
                 onClick={() => { setPaused(false); setConfirmQuit(true); }}
                 className="dd-pixbtn flex items-center justify-center gap-2 px-4 py-3 font-pixel text-[10px] tracking-widest text-blood"
