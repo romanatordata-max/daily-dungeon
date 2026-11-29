@@ -6,7 +6,8 @@ import { MODS, type ModId } from "../game/weekly";
 import type { ClassId } from "../game/types";
 import { EmberField } from "./Atmosphere";
 import { Logo } from "./Logo";
-import { HI, ITEM_ICONS, MENU_ICONS, PixIcon, PixPanel, PixSlot, PixTitle, WEAPON_ICONS, rich, BackBtn } from "./pix";
+import { BonesLine, HI, ITEM_ICONS, MENU_ICONS, PixIcon, PixPanel, PixSlot, PixTitle, WEAPON_ICONS, rich, BackBtn } from "./pix";
+import { HERO_PRICE, PERKS, bones as bonesHeld, buyHero, buyPerk, heroUnlocked, perkPrice, perkRank, runPerks, type PerkId } from "../game/bones";
 import { RelicSprite } from "./RelicArt";
 import { GauntletEntry, HowToPlay, Settings } from "./Title";
 import { ProfPanel } from "./EndScreen";
@@ -75,6 +76,7 @@ export function RunTitle({
   onDaily,
   onGauntlet,
   onTrophies,
+  onAltar,
   trophyCount,
   dateKey,
   dailyDone,
@@ -88,6 +90,7 @@ export function RunTitle({
   onDaily: () => void;
   onGauntlet: () => void;
   onTrophies: () => void;
+  onAltar: () => void;
   trophyCount: number;
   dateKey: string;
   dailyDone: boolean;
@@ -141,6 +144,7 @@ export function RunTitle({
         <div className="flex justify-center gap-3 pt-1">
           {(
             [
+              ["bones", "The Bone Altar", onAltar],
               ["trophy", "Trophy cabinet", onTrophies],
               ["help", "How to play", () => setCard("how")],
               ["settings", "Settings", () => setCard("settings")],
@@ -148,6 +152,11 @@ export function RunTitle({
           ).map(([icon, label, go]) => (
             <button key={icon} onClick={go} title={label} aria-label={label} className="dd-pixbtn relative flex h-[52px] w-[52px] items-center justify-center">
               <PixIcon rows={MENU_ICONS[icon]} size={28} />
+              {icon === "bones" && bonesHeld() > 0 && (
+                <span className="absolute -right-1.5 -top-1.5 border-2 border-[#07090c] bg-[#1c2026] px-1 font-pixel text-[8px] leading-[12px] text-bone" style={{ boxShadow: "inset 0 0 0 1px #8f9aa6" }}>
+                  {bonesHeld()}
+                </span>
+              )}
               {icon === "trophy" && trophyCount > 0 && (
                 <span className="absolute -right-1.5 -top-1.5 border-2 border-[#07090c] bg-[#2a2116] px-1 font-pixel text-[8px] leading-[12px] text-gold" style={{ boxShadow: "inset 0 0 0 1px #c9922e" }}>
                   {trophyCount}
@@ -180,7 +189,7 @@ export function RunTitle({
   );
 }
 
-export function ClassPick({ onPick, onBack }: { onPick: (c: ClassId) => void; onBack: () => void }) {
+export function ClassPick({ onPick, onBack, onLocked }: { onPick: (c: ClassId) => void; onBack: () => void; onLocked: () => void }) {
   const best = loadBest();
   return (
     <Shell>
@@ -194,6 +203,28 @@ export function ClassPick({ onPick, onBack }: { onPick: (c: ClassId) => void; on
         {CLASS_ORDER.map((c, i) => {
           const d = CLASSES[c];
           const [pName] = d.passive.split(" — ");
+          const locked = !heroUnlocked(c);
+          if (locked)
+            return (
+              <button key={c} onClick={onLocked} className="dd-rise block w-full text-left transition-transform active:translate-y-px" style={{ animationDelay: `${60 + i * 60}ms` }}>
+                <PixPanel scale={2} className="hover:brightness-110">
+                  <div className="flex items-center gap-3 px-1" style={{ filter: "grayscale(0.85) brightness(0.6)" }}>
+                    <PixSlot size={52} ring={d.accentDim}>
+                      <PixIcon rows={WEAPON_ICONS[c]} size={30} />
+                    </PixSlot>
+                    <div className="min-w-0 flex-1">
+                      <span className="font-display text-[16px] leading-none" style={{ color: d.accent, textShadow: "2px 2px 0 #07090c" }}>
+                        {d.name.toUpperCase()}
+                      </span>
+                      <p className="mt-1 font-lore text-[12.5px] italic leading-snug text-[#8f9aa6]">{d.blurb}</p>
+                    </div>
+                  </div>
+                  <p className="mt-1.5 flex items-center justify-center gap-1.5 px-1 font-pixel text-[8px] tracking-widest text-[#c8ced4]">
+                    <PixIcon rows={MENU_ICONS.bones} size={12} /> LOCKED · {HERO_PRICE[c]} BONES AT THE ALTAR
+                  </p>
+                </PixPanel>
+              </button>
+            );
           return (
             <button key={c} onClick={() => onPick(c)} className="dd-rise block w-full text-left transition-transform active:translate-y-px" style={{ animationDelay: `${60 + i * 60}ms` }}>
               <PixPanel scale={2} className="hover:brightness-125">
@@ -303,7 +334,8 @@ function RelicRow({ keys }: { keys: string[] }) {
 export function FloorCleared({ run, next, choices, onBuy, onReroll, onDescend, onSaveQuit }: { run: RunState; next: ThemeId; choices: RunUpgrade[]; onBuy: (u: RunUpgrade) => void; onReroll: (times: number) => void; onDescend: () => void; onSaveQuit: () => void }) {
   const [bought, setBought] = useState<number[]>([]);
   const [rolls, setRolls] = useState(0);
-  const rollPrice = rerollPrice(run.floor + 1, rolls);
+  const freeTray = rolls === 0 && runPerks().tray;
+  const rollPrice = freeTray ? 0 : rerollPrice(run.floor + 1, rolls);
   const gold = run.carry?.gold ?? 0;
   const nextMod = modForFloor(run, run.floor + 1);
   const got = relicOf({ dateKey: run.relics[run.relics.length - 1], mode: "endless" });
@@ -389,7 +421,7 @@ export function FloorCleared({ run, next, choices, onBuy, onReroll, onDescend, o
           className="dd-pixbtn mt-2 flex w-full items-center justify-center gap-2 py-2 font-pixel text-[10px] tracking-widest text-[#ffd27a] disabled:opacity-50"
         >
           <span>NEW TRAY</span>
-          <span style={{ color: gold < rollPrice ? "#ff6a5c" : "#ffd27a" }}>◆ {rollPrice}</span>
+          <span style={{ color: gold < rollPrice ? "#ff6a5c" : "#ffd27a" }}>{freeTray ? "FREE" : `◆ ${rollPrice}`}</span>
         </button>
         <p className="mt-1.5 text-center font-mono text-[10px] text-[#6b7683]">{rich("Kills drop ^gold^. Buy what you can afford, ask for a new tray, or move on.", HI.bone)}</p>
       </div>
@@ -417,7 +449,7 @@ export function FloorCleared({ run, next, choices, onBuy, onReroll, onDescend, o
 }
 
 /** The run is over. */
-export function RunOver({ run, cause, record, prof, onAgain, onTitle }: { run: RunState; cause: string; record: boolean; prof: ProfAward; onAgain: () => void; onTitle: () => void }) {
+export function RunOver({ run, cause, record, prof, bones, onAgain, onTitle }: { run: RunState; cause: string; record: boolean; prof: ProfAward; bones: number; onAgain: () => void; onTitle: () => void }) {
   const d = CLASSES[run.cls];
   return (
     <Shell glow="rgba(232,56,47,0.14)">
@@ -460,6 +492,7 @@ export function RunOver({ run, cause, record, prof, onAgain, onTitle }: { run: R
       </PixPanel>
 
       <ProfPanel prof={prof} />
+      {bones > 0 && <BonesLine n={bones} />}
       <p className="mt-1.5 text-center font-mono text-[10px] leading-snug text-[#6b7683]">
         {rich("Endless runs earn *proficiency* by the floor. A *Daily Descent* or the ~Gauntlet~ pays far more in one go.", HI.bone)}
       </p>
@@ -481,6 +514,142 @@ export function RunOver({ run, cause, record, prof, onAgain, onTitle }: { run: R
           MENU
         </button>
       </div>
+    </Shell>
+  );
+}
+
+const HEART = ["", ".kk...kk", "kRRk.kRRk", "kRRRkRRrk", "kRRRRRRrk", ".kRRRRrk", "..kRRrk", "...krk", "....k"];
+
+const ALTAR_LINES = [
+  "Bones. Everyone leaves me bones. Leave them here and I'll give you something back.",
+  "You keep coming down. I keep what falls off. That seems fair.",
+  "Every one of these was somebody's last good idea.",
+  "Put them on the stone. Gently. Some of them were friends of mine.",
+  "I'm not generous. I'm patient. There's a difference.",
+];
+
+/** The Bone Altar: spend what the runs leave behind on heroes and on gifts for Endless. */
+export function BoneAltar({ onBack, onBuy }: { onBack: () => void; onBuy: (what: string, price: number) => void }) {
+  const [, bump] = useState(0);
+  const [line] = useState(() => ALTAR_LINES[Math.floor(Math.random() * ALTAR_LINES.length)]);
+  const have = bonesHeld();
+  const chip = (price: number | null, done: boolean) => (
+    <span
+      className="shrink-0 border-2 border-[#07090c] px-1.5 py-1 font-pixel text-[10px]"
+      style={{ background: done ? "#1c2026" : price !== null && have >= price ? "#2a2116" : "#2a0806", color: done ? "#8f9aa6" : price !== null && have >= price ? HI.bone : "#ff6a5c" }}
+    >
+      {done ? "OWNED" : `${price} B`}
+    </span>
+  );
+  const rowCls = "flex w-full items-center gap-3 border-2 border-[#07090c] bg-[#1c2026] p-1.5 text-left transition-[filter,transform] hover:brightness-125 active:translate-y-px disabled:hover:brightness-100";
+  const rowStyle = { boxShadow: "inset 0 2px 0 #3a424b, inset 0 -2px 0 #0b0d10" };
+  return (
+    <Shell glow="rgba(239,227,200,0.10)">
+      <BackBtn onClick={onBack} />
+      <div className="mt-2 text-center">
+        <PixTitle color={HI.bone}>
+          <span className="text-[18px]">THE BONE ALTAR</span>
+        </PixTitle>
+        <div className="mt-3 flex justify-center">
+          <span className="inline-flex items-center gap-2 border-2 border-[#07090c] bg-[#1c2026] px-2.5 py-1" style={{ boxShadow: "inset 0 0 0 1px #8f9aa6" }}>
+            <PixIcon rows={MENU_ICONS.bones} size={18} />
+            <span className="font-display text-[18px] leading-none text-bone">{have}</span>
+          </span>
+        </div>
+        <p className="mx-auto mt-3 max-w-[320px] font-lore text-[13.5px] italic leading-snug text-[#c8ced4]">"{line}"</p>
+        <p className="mt-1 font-pixel text-[8px] tracking-[0.3em] text-[#8f9aa6]">— OLD MAW</p>
+      </div>
+
+      <div className="mt-5">
+        <PixTitle color={HI.amber}>
+          <span className="px-1 text-[10px] tracking-[0.25em]">WHO ELSE GOES DOWN</span>
+        </PixTitle>
+        <div className="mt-2 space-y-2">
+          {(Object.keys(HERO_PRICE) as ClassId[]).map((c) => {
+            const d = CLASSES[c];
+            const price = HERO_PRICE[c]!;
+            const done = heroUnlocked(c);
+            const can = !done && have >= price;
+            return (
+              <button
+                key={c}
+                disabled={!can}
+                onClick={() => {
+                  if (buyHero(c)) {
+                    onBuy(`hero:${c}`, price);
+                    bump((n) => n + 1);
+                  }
+                }}
+                className={rowCls}
+                style={{ ...rowStyle, opacity: done ? 0.6 : can ? 1 : 0.8 }}
+              >
+                <PixSlot size={46} ring={d.accent}>
+                  <PixIcon rows={WEAPON_ICONS[c]} size={26} />
+                </PixSlot>
+                <span className="min-w-0 flex-1">
+                  <span className="font-display text-[16px] leading-tight" style={{ color: d.accent, textShadow: "1px 1px 0 #120a07" }}>
+                    {d.name}
+                  </span>
+                  <span className="mt-0.5 block font-mono text-[10.5px] leading-snug text-[#d8dde2]/80">
+                    {d.ability} · {d.passive.split(" — ")[0]}. {d.blurb}
+                  </span>
+                </span>
+                {chip(price, done)}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="mt-5">
+        <PixTitle color={HI.amber}>
+          <span className="px-1 text-[10px] tracking-[0.25em]">GIFTS FOR THE DEEP</span>
+        </PixTitle>
+        <div className="mt-2 space-y-2">
+          {PERKS.map((p) => {
+            const rank = perkRank(p.id as PerkId);
+            const price = perkPrice(p.id as PerkId);
+            const done = price === null;
+            const can = !done && have >= price;
+            return (
+              <button
+                key={p.id}
+                disabled={!can}
+                onClick={() => {
+                  if (buyPerk(p.id)) {
+                    onBuy(`perk:${p.id}:${rank + 1}`, price!);
+                    bump((n) => n + 1);
+                  }
+                }}
+                className={rowCls}
+                style={{ ...rowStyle, opacity: done ? 0.6 : can ? 1 : 0.8 }}
+              >
+                <PixSlot size={46} ring={HI.bone}>
+                  <PixIcon rows={p.id === "salve" ? ITEM_ICONS.salve : p.id === "hp" ? HEART : ITEM_ICONS.coin} size={24} />
+                </PixSlot>
+                <span className="min-w-0 flex-1">
+                  <span className="font-display text-[16px] leading-tight text-bone" style={{ textShadow: "1px 1px 0 #120a07" }}>
+                    {p.name}
+                  </span>
+                  <span className="mt-0.5 block font-mono text-[10.5px] leading-snug text-[#d8dde2]/80">{p.line}</span>
+                  {p.prices.length > 1 && (
+                    <span className="mt-1 flex gap-1">
+                      {p.prices.map((_, i) => (
+                        <span key={i} className="h-[6px] w-4 border border-[#07090c]" style={{ background: i < rank ? HI.bone : "#0b0d10" }} />
+                      ))}
+                    </span>
+                  )}
+                </span>
+                {chip(price, done)}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <p className="mt-4 text-center font-mono text-[10px] leading-snug text-[#6b7683]">
+        {rich("*Bones* come from every run: one a floor in Endless and five more every fifth floor, 10 for escaping a ^Daily Descent^, 25 for the ~Gauntlet~. Gifts only work in Endless, so the daily maze stays fair.", HI.bone)}
+      </p>
     </Shell>
   );
 }

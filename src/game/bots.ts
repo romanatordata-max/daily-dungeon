@@ -92,6 +92,11 @@ function tryAbility(s: GameState): boolean {
     );
     return target ? useAbility(s) : false;
   }
+  if (s.cls === "gravedigger") {
+    const f = DIRS[s.player.dir];
+    const foe = s.enemies.find((e) => e.alive && e.x === s.player.x + f.x && e.z === s.player.z + f.z);
+    return foe ? useAbility(s) : false;
+  }
   if (s.cls === "rogue") {
     const f = DIRS[s.player.dir];
     const t = trapAt(s, s.player.x + f.x, s.player.z + f.z);

@@ -101,6 +101,31 @@ function drawWeapon(cls: ClassId, k: WeaponSkin, px: Px) {
     px(cx - 4, top - 1, 9, 10, k.pal.gem ?? "#a473ff");
     px(cx - 3, top, 3, 3, "#ffffff");
     px(cx - 4, top + 13, 9, 3, k.pal.grip);
+  } else if (cls === "gravedigger") {
+    // a long grave-spade held upright: ash shaft, an iron collar, the blade worn bright at the edge
+    const top = 34;
+    const bladeH = 40;
+    px(cx - 2, top + bladeH, 5, WH - top - bladeH, k.pal.grip);
+    px(cx - 2, top + bladeH, 1, WH - top - bladeH, "#ffffff22");
+    px(cx + 2, top + bladeH, 1, WH - top - bladeH, "#00000044");
+    for (let y = top + bladeH + 14; y < gy - 8; y += 17) px(cx - 2, y, 5, 1, "#00000033");
+    // collar
+    px(cx - 4, top + bladeH - 2, 9, 7, t1);
+    px(cx - 4, top + bladeH + 4, 9, 1, t0);
+    // blade: square shoulders, rounded towards a worn tip
+    const half = 8;
+    for (let i = 0; i < bladeH; i++) {
+      const y = top + bladeH - 2 - i;
+      const taper = i > bladeH - 8 ? Math.round(((i - (bladeH - 8)) * (i - (bladeH - 8))) / 9) : 0;
+      const w = half - taper;
+      px(cx - w, y, w * 2 + 1, 1, b1);
+      px(cx - w, y, 2, 1, b2);
+      px(cx + w - 1, y, 2, 1, b0);
+    }
+    px(cx - half + 1, top + bladeH - 4, half * 2 - 1, 2, b0);
+    px(cx, top + 6, 1, bladeH - 12, b0);
+    px(cx - 5, top + 2, 2, 4, b2);
+    if (k.pal.gem) px(cx - 1, top + bladeH, 3, 3, k.pal.gem);
   } else {
     // whip held coiled, like Indy: a tall braided loop rising from the handle, the tail hanging
     px(cx - 2, gy - 26, 4, 28, k.pal.grip);

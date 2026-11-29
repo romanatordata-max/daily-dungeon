@@ -1,3 +1,4 @@
+import { BonesLine } from "./pix";
 import { CLASSES } from "../game/content";
 import { relicOf, type GameState } from "../game/engine";
 
@@ -14,6 +15,7 @@ import { useEffect, useState } from "react";
 export function EndScreen({
   s,
   prof,
+  bones = 0,
   practice,
   onRetry,
   onTitle,
@@ -21,6 +23,7 @@ export function EndScreen({
 }: {
   s: GameState;
   prof: ProfAward | null;
+  bones?: number;
   practice: boolean;
   onRetry: () => void;
   onTitle: () => void;
@@ -137,6 +140,7 @@ export function EndScreen({
         <Compare date={s.dateKey} mode={s.mode} won={won} turns={s.turn} tone={tone} />
 
         {prof && <ProfPanel prof={prof} />}
+        {bones > 0 && <BonesLine n={bones} />}
 
         {won && !practice && (
           <div className="mt-2.5 flex items-center justify-center gap-2 border-2 border-[#07090c] bg-[#2a2116] px-3 py-2" style={{ boxShadow: "inset 0 2px 0 #c9922e, inset 0 -2px 0 #4a2e10" }}>

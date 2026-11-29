@@ -136,10 +136,11 @@ export const ITEM_ICONS: Record<ItemId, string[]> = {
 };
 
 /** Menu icons, in the same 12x12 hand-pixelled style as the items. */
-export const MENU_ICONS: Record<"trophy" | "help" | "settings" | "back", string[]> = {
+export const MENU_ICONS: Record<"trophy" | "help" | "settings" | "back" | "bones", string[]> = {
   back: ["....k.......", "...kBk......", "..kBBk......", ".kBBBkkkkkk.", "kBBBBBBBBBBk", "kbBBBBBBBBBk", ".kbBBkkkkkk.", "..kbBk......", "...kbk......", "....k......."],
   trophy: ["..kkkkkkkk..", "kkkYYYYyykkk", "kykYYYYyykyk", "kykYYYyyykyk", ".kkYYyyyykk.", "...kYyyyk...", "....kyyk....", ".....kk.....", "....kyyk....", "...kyyyyk...", "..kkkkkkkk.."],
   help: ["...kkkkk....", "..kBBBBBk...", ".kBBkkkBBk..", ".kBk...kBk..", "..k...kBBk..", ".....kBBk...", "....kBBk....", "....kBk.....", ".....k......", "....kBk.....", "....kkk....."],
+  bones: ["...kkkkkk...", "..kBBBBBBk..", ".kBBBBBBBBk.", "kBBBBBBBBBBk", "kBkkkBBkkkBk", "kBkkkBBkkkBk", "kBBBBkkBBBBk", ".kBBBBBBBBk.", "..kBkBkBkBk.", "..kbBbBbBbk.", "...kkkkkkk.."],
   settings: [".....kk.....", "..k.kSSk.k..", ".kSkSSSSkSk.", "..kSSssSSk..", ".kSSkkkkSSk.", "kSSsk..ksSSk", "kSSsk..ksSSk", ".kSSkkkkSSk.", "..kSSssSSk..", ".kSkSSSSkSk.", "..k.kSSk.k..", ".....kk....."],
 };
 
@@ -148,6 +149,7 @@ export const WEAPON_ICONS: Record<ClassId, string[]> = {
   rogue: ["", "", "........kk", ".......kIk", "......kIik", ".....kIik", "..k.kIik", "..kikiik", "...kiik", "..kwkiik", ".kwk..kk", ".kk"],
   wizard: ["........kkk", ".......kPPPk", ".......kPUPk", ".......kPPPk", "......kwkkk", ".....kwk", "....kwk", "...kwk", "..kwk", ".kwk", ".kk"],
   explorer: ["...WWWW", "..W....W", ".W......W", ".W.......W", ".W........W", "..W.......W", "...WW....W", ".....WW.W", "......kyk", ".....kwyk", "....kwWk", "....kkk"],
+  gravedigger: ["......kkkk", ".....kIIIIk", "....kIIiiik", "....kIiiiik", "....kIiiik", ".....kyykk", "....kwk", "...kwk", "..kwk", ".kwk", "kyyk", "kkk"],
 };
 
 export const ABILITY_ICONS: Record<ClassId, string[]> = {
@@ -155,6 +157,7 @@ export const ABILITY_ICONS: Record<ClassId, string[]> = {
   rogue: ["........kkk", ".......kSk.k", "......kSSk", "......kSSSkk", ".....kSSSSSk", "....kSSskkk", "...kSSsk", "..kSSsk", ".kSSsk", "kSssk", "kssk", ".kk"],
   wizard: ["......kk", "....kkOk.k", "...kOOokkOk", "..kOOOookOk", ".kOOOOOook", ".kOOYYOOok", ".kOYYYYOok", ".koOYYOoorkk", "..kooOoorRk", "...krrrrRk", "....kkkkk"],
   explorer: ["", "", "...kkkkkk", "..kBBBBBBk", ".kBBuuuuBBk", "kBBuUkkuuBBk", "kBBuukkuuBBk", ".kBBuuuuBBk", "..kBBBBBBk", "...kkkkkk"],
+  gravedigger: ["....kkk", "....kBk", "..kkkBkkk", "..kBBBBBk", "..kkkBkkk", "....kBk", "....kBk", "..kkkkkkk", ".kwWWWWWwk", "kwWWWWWWWwk", "kwwwwwwwwwk", "kkkkkkkkkkk"],
 };
 
 export const WAIT_ICON = ["", ".kkkkkkkk", "..kwwwwk", "..kOOOOk", "...kOOk", "....kk", "...k..k", "..k.OO.k", "..kOOOOk", "..kwwwwk", ".kkkkkkkk"];
@@ -264,5 +267,18 @@ export function BackBtn({ onClick, disabled }: { onClick: () => void; disabled?:
     <button onClick={onClick} disabled={disabled} aria-label="Back" title="Back" className="-ml-1 -mt-1 self-start p-1 opacity-80 transition-[opacity,transform] hover:opacity-100 active:-translate-x-px">
       <PixIcon rows={MENU_ICONS.back} size={26} />
     </button>
+  );
+}
+
+/** "+N BONES" on the run-over screens. */
+export function BonesLine({ n }: { n: number }) {
+  return (
+    <div className="mt-2.5 flex items-center justify-center gap-2 border-2 border-[#07090c] bg-[#1c2026] px-3 py-2" style={{ boxShadow: "inset 0 2px 0 #3a424b, inset 0 -2px 0 #0b0d10" }}>
+      <PixIcon rows={MENU_ICONS.bones} size={18} />
+      <span className="font-pixel text-[10px] tracking-widest" style={{ color: HI.bone }}>
+        +{n} BONES
+      </span>
+      <span className="font-mono text-[10px] text-[#8f9aa6]">for the altar</span>
+    </div>
   );
 }

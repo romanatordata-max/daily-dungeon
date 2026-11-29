@@ -55,6 +55,12 @@ export const SKINS: Record<ClassId, WeaponSkin[]> = {
     { id: "x2", name: "Silver-tipped Whip", level: 6, pal: { blade: ["#4a3a2a", "#7a6a5a", "#a89a8a"], trim: ["#8f9ca6", "#e8eef2"], grip: "#2a2a2a", gem: "#e8eef2" } },
     { id: "x3", name: "Comet Tail", level: 10, pal: { blade: ["#5a3a10", "#ffb457", "#fff0c8"], trim: ["#b8860b", "#ffd27a"], grip: "#3a2a10", gem: "#ffe08a", glow: "#ffb457" } },
   ],
+  gravedigger: [
+    { id: "g0", name: "Grave-spade", level: 1, pal: { blade: ["#3a4046", "#6b7683", "#a8b2ba"], trim: ["#4a545c", "#8f9ca6"], grip: "#5a3a1e" } },
+    { id: "g1", name: "Sexton's Iron", level: 3, pal: { blade: ["#2a2a2e", "#4a4a52", "#7a7a86"], trim: ["#5a1a1a", "#9a3a2a"], grip: "#2a1a10" } },
+    { id: "g2", name: "Bone-handled Spade", level: 6, pal: { blade: ["#5a6a5a", "#9fb09a", "#d8e4d0"], trim: ["#b8ad96", "#efe3c8"], grip: "#d8ccb0", gem: "#efe3c8" } },
+    { id: "g3", name: "Last Rites", level: 10, pal: { blade: ["#1f3a2a", "#4f9a6a", "#b8ffd0"], trim: ["#2a2a2a", "#6b6b6b"], grip: "#1a1a1a", gem: "#b8ffd0", glow: "#7fe0a0" } },
+  ],
 };
 
 const KEY = "dd.prof.v1";

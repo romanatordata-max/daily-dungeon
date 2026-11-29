@@ -3,7 +3,7 @@ import { relicOf, type GameState } from "./engine";
 import { dayNumber } from "./history";
 
 
-const CLASS_EMOJI: Record<string, string> = { warrior: "🛡️", rogue: "🗡️", wizard: "🔮", explorer: "🧭" };
+const CLASS_EMOJI: Record<string, string> = { warrior: "🛡️", rogue: "🗡️", wizard: "🔮", explorer: "🧭", gravedigger: "⚰️" };
 
 /**
  * The run as a row of ten squares, start to finish:

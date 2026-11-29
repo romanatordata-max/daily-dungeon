@@ -181,6 +181,8 @@ export interface EndlessOpts {
   carry: RunCarry | null;
   /** Every fifth floor carries one of the weekly modifiers. */
   mod?: ModId | null;
+  /** Bone Altar upgrades, applied once at the top of a run. */
+  perks?: { hp: number; gold: number; salve: boolean };
 }
 
 export type RunUpgrade = (
@@ -385,7 +387,7 @@ export function hasLOS(s: GameState, x0: number, z0: number, x1: number, z1: num
   return false;
 }
 
-const STARTING_KIT: Record<ClassId, ItemId> = { warrior: "ward", rogue: "smoke", wizard: "ember", explorer: "ashward" };
+const STARTING_KIT: Record<ClassId, ItemId> = { warrior: "ward", rogue: "smoke", wizard: "ember", explorer: "ashward", gravedigger: "salve" };
 
 export function createGame(dateKey: string, cls?: ClassId, mode: GameMode = "daily", endless?: EndlessOpts): GameState {
   if (mode === "gauntlet") return withTuning(GAUNTLET, () => buildGame(dateKey, cls ?? classFor(dateKey, mode), mode));
@@ -422,6 +424,12 @@ export function createGame(dateKey: string, cls?: ClassId, mode: GameMode = "dai
         p.maxHp = Math.max(8, p.maxHp - 4);
         p.hp = Math.min(p.hp, p.maxHp);
       }
+    } else if (endless.perks) {
+      const p = s.player;
+      p.maxHp += endless.perks.hp;
+      p.hp += endless.perks.hp;
+      s.gold += endless.perks.gold;
+      if (endless.perks.salve) addItem(s, "salve");
     }
     s.log.length = 0;
     pushLog(s, endless.floor === 1 ? `You drop into the dark.` : `You drop down the shaft. Floor ${endless.floor}.`, "plain");
@@ -978,9 +986,9 @@ export function attack(s: GameState): boolean {
   return false;
 }
 
-function strike(s: GameState, foe: Enemy) {
+function strike(s: GameState, foe: Enemy, mult = 1): boolean {
   const def = ENEMIES[foe.kind];
-  let dmg = s.player.dmg + (s.rng.next() < 0.22 ? 2 : 0);
+  let dmg = (s.player.dmg + (s.rng.next() < 0.22 ? 2 : 0)) * mult;
   const unaware = !foe.awake;
   if (s.cls === "rogue" && unaware) dmg *= 2;
   foe.hp -= dmg;
@@ -998,7 +1006,7 @@ function strike(s: GameState, foe: Enemy) {
     kindle(s, 1);
     onKill(s, foe);
     pushLog(s, `The ${def.name.toLowerCase()} comes apart.`, "good");
-    if (foe.kind === "skeleton" && !foe.reassembled) {
+    if (foe.kind === "skeleton" && !foe.reassembled && s.cls !== "gravedigger") {
       foe.reassembled = true;
       foe.reviveAt = s.phase === "ascent" ? s.turn + 6 : -2; // -2 => wakes when the collapse starts
       pushLog(s, `The bones lie still. For now.`, "arcane");
@@ -1007,10 +1015,12 @@ function strike(s: GameState, foe: Enemy) {
       pushLog(s, `The guardian folds inward and is only stone again.`, "gold");
       maw(s, "guardianFalls", true);
     }
+    return true;
   } else {
     pushLog(s, unaware ? `It never saw you. ${dmg} straight into the ${def.name.toLowerCase()}.` : `You open the ${def.name.toLowerCase()} for ${dmg}.`, "plain");
     if (foe.kind === "goblin" && foe.hp <= foe.maxHp * 0.4) pushLog(s, `The goblin breaks and runs.`, "plain");
   }
+  return false;
 }
 
 function takeRelic(s: GameState) {
@@ -1672,6 +1682,8 @@ function maw(s: GameState, moment: MawMoment, once = false) {
 /** A kill: experience always, and in endless runs a few coins to spend between floors. */
 function onKill(s: GameState, e: Enemy) {
   gainXp(s, killXp(e), e.x, e.z);
+  // Gravewise: every grave fills a little of yours back in
+  if (s.cls === "gravedigger" && s.player.hp < s.player.maxHp) s.player.hp = Math.min(s.player.maxHp, s.player.hp + 1);
   if (s.mode !== "endless") return;
   const base: Record<string, number> = { rat: 1, bat: 1, goblin: 3, skeleton: 3, guardian: 9, keeper: 8 };
   const g = (base[e.kind] ?? 3) + (e.tier ?? 0);
@@ -1798,6 +1810,27 @@ export function useAbility(s: GameState): boolean {
     s.abilityCd = TUNING.braceCd;
     pushLog(s, `You set your feet and raise the shield.`, "good");
     sound(s, "brace");
+    endTurn(s);
+    return true;
+  }
+  if (s.cls === "gravedigger") {
+    const f = DIRS[s.player.dir];
+    const foe = enemyAt(s, s.player.x + f.x, s.player.z + f.z);
+    if (!foe || !foe.alive) {
+      pushLog(s, `Nothing in front of you to bury.`, "plain");
+      return false;
+    }
+    const name = ENEMIES[foe.kind].name.toLowerCase();
+    sound(s, "brace");
+    s.fx.shake = Math.max(s.fx.shake, 0.8);
+    const killed = strike(s, foe, TUNING.buryMult);
+    if (killed) {
+      const before = s.player.hp;
+      s.player.hp = Math.min(s.player.maxHp, s.player.hp + TUNING.buryHeal);
+      if (s.player.hp > before) float(s, s.player.x, s.player.z, `+${s.player.hp - before}`, "#9fc48a", 1.2);
+      pushLog(s, `Down it goes, and stays down. The grave pays you back.`, "good");
+    } else pushLog(s, `The spade comes down hard. The ${name} is still standing.`, "plain");
+    s.abilityCd = TUNING.buryCd;
     endTurn(s);
     return true;
   }

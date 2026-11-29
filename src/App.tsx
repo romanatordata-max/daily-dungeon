@@ -5,7 +5,7 @@ import { Hero } from "./components/Hero";
 import { Title } from "./components/Title";
 import { TrophyCase } from "./components/TrophyCase";
 import { THEME_IDS, applyRunUpgrade, carryOf, rerollPrice, upgradeChoices, classFor, type RunUpgrade, type GameMode, type GameState, type ThemeId } from "./game/engine";
-import { ClassPick, FloorCleared, RunOver, RunTitle, modForFloor, saveBest, type RunState } from "./components/RunScreens";
+import { BoneAltar, ClassPick, FloorCleared, RunOver, RunTitle, modForFloor, saveBest, type RunState } from "./components/RunScreens";
 import type { ModId } from "./game/weekly";
 import { clearRun, loadRun, restoreGame, saveRun, serializeGame } from "./game/save";
 import { getConsent, setConsent, startSession, track } from "./analytics";
@@ -14,8 +14,9 @@ import { todayKey } from "./game/rng";
 import { hasTrophy, loadTrophies, saveTrophy, type Trophy } from "./game/trophies";
 import { dayResult } from "./game/history";
 import { awardRun, profForEndless, type ProfAward } from "./game/proficiency";
+import { bonesForEndless, earnBones, runPerks } from "./game/bones";
 
-type Screen = "title" | "hero" | "play" | "trophies" | "pick" | "between" | "over";
+type Screen = "title" | "hero" | "play" | "trophies" | "pick" | "between" | "over" | "altar";
 
 /** Preview build: endless runs instead of the daily. */
 const ENDLESS = true;
@@ -53,12 +54,13 @@ function initialDate(): string {
 
 export default function App() {
   const [screen, setScreen] = useState<Screen>("title");
+  const [altarBack, setAltarBack] = useState<"title" | "pick">("title");
   const [dateKey, setDateKey] = useState<string>(initialDate);
   const [runId, setRunId] = useState(0);
   const [mode, setMode] = useState<GameMode>(ENDLESS ? "endless" : "daily");
   const [run, setRun] = useState<RunState | null>(null);
   const [nextTheme, setNextTheme] = useState<ThemeId>("ossuary");
-  const [over, setOver] = useState<{ cause: string; record: boolean; prof: ProfAward } | null>(null);
+  const [over, setOver] = useState<{ cause: string; record: boolean; prof: ProfAward; bones: number } | null>(null);
   const [choices, setChoices] = useState<RunUpgrade[]>([]);
   const [interlude, setInterlude] = useState<{ text: string; show: boolean } | null>(null);
   const [restore, setRestore] = useState<GameState | undefined>(undefined);
@@ -177,8 +179,10 @@ export default function App() {
         track("run_end", { mode: "endless", hero: run.cls, floor: run.floor, floors_cleared: run.floor - 1, cause: s.cause || "unknown", theme: run.theme, modifier: s.mod, kills: r.kills, turns: r.turns, level: s.player.level, gold: s.gold, new_record: record });
         const cleared = run.floor - 1;
         const prof = awardRun(`E:${run.seed}`, run.cls, s.player.xp, false, profForEndless(cleared, s.player.xp));
+        const bones = earnBones(bonesForEndless(cleared), `E:${run.seed}`);
+        if (bones) track("bones_earned", { mode: "endless", bones, floors_cleared: cleared });
         setRun(r);
-        setOver({ cause: s.cause || "The dark took you.", record, prof });
+        setOver({ cause: s.cause || "The dark took you.", record, prof, bones });
         fadeTo(() => setScreen("over"));
       }
     },
@@ -189,7 +193,7 @@ export default function App() {
     (times: number) => {
       setRun((r) => {
         if (!r || !r.carry) return r;
-        const price = rerollPrice(r.floor + 1, times);
+        const price = times === 0 && runPerks().tray ? 0 : rerollPrice(r.floor + 1, times);
         if (r.carry.gold < price) return r;
         const n = { ...r, carry: { ...r.carry, gold: r.carry.gold - price } };
         const ch = upgradeChoices(n.carry!, Math.random, r.floor + 1);
@@ -317,6 +321,11 @@ export default function App() {
             onContinue={continueRun}
             dateKey={dateKey}
             onTrophies={() => setScreen("trophies")}
+            onAltar={() => {
+              sfx.init();
+              sfx.play("ui");
+              setScreen("altar");
+            }}
             trophyCount={trophies.length}
             onDateChange={(k) => setDateKey(k)}
             soundOn={soundOn}
@@ -358,6 +367,25 @@ export default function App() {
               setScreen("hero");
             }}
             onBack={() => setScreen("title")}
+            onLocked={() => {
+              sfx.play("ui");
+              setAltarBack("pick");
+              setScreen("altar");
+            }}
+          />
+        </div>
+      )}
+      {screen === "altar" && (
+        <div className="h-full overflow-y-auto dd-scroll">
+          <BoneAltar
+            onBack={() => {
+              setScreen(altarBack);
+              setAltarBack("title");
+            }}
+            onBuy={(what, price) => {
+              sfx.play("pickup");
+              track("altar_buy", { what, price });
+            }}
           />
         </div>
       )}
@@ -368,7 +396,7 @@ export default function App() {
       )}
       {screen === "over" && run && over && (
         <div className="h-full overflow-y-auto dd-scroll">
-          <RunOver run={run} cause={over.cause} record={over.record} prof={over.prof} onAgain={() => setScreen("pick")} onTitle={() => setScreen("title")} />
+          <RunOver run={run} cause={over.cause} record={over.record} prof={over.prof} bones={over.bones} onAgain={() => setScreen("pick")} onTitle={() => setScreen("title")} />
         </div>
       )}
 
@@ -420,7 +448,7 @@ export default function App() {
           key={`${mode}-${dateKey}-${runId}`}
           dateKey={mode === "endless" && run ? run.dateKey : dateKey}
           mode={mode}
-          endless={mode === "endless" && run ? { seed: run.seed, floor: run.floor, theme: run.theme, carry: run.carry, mod: modForFloor(run, run.floor) } : undefined}
+          endless={mode === "endless" && run ? { seed: run.seed, floor: run.floor, theme: run.theme, carry: run.carry, mod: modForFloor(run, run.floor), perks: run.floor === 1 && !run.carry ? runPerks() : undefined } : undefined}
           restore={mode === "endless" ? restore : undefined}
           onAutosave={autosave}
           onSaveQuit={saveQuit}

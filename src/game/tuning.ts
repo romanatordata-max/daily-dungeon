@@ -104,6 +104,10 @@ export const TUNING = {
   packSlots: 3,
   braceCd: 5,
   fireballCd: 5,
+  /** Gravedigger's Bury: cooldown, damage multiplier, health back on a kill. */
+  buryCd: 6,
+  buryMult: 2,
+  buryHeal: 4,
   /** Fireball damage: adjacent, two tiles out, three tiles out. */
   fireballDmg: [11, 8, 5],
   /** Rogue's Disarm: uses per run. */

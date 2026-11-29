@@ -33,6 +33,7 @@ import { TILE, type ClassId } from "../game/types";
 import { ChestModal } from "./ChestModal";
 import { ShrineModal } from "./ShrineModal";
 import { track } from "../analytics";
+import { DAILY_WIN_BONES, GAUNTLET_WIN_BONES, earnBones } from "../game/bones";
 import { MODS } from "../game/weekly";
 import { EndScreen } from "./EndScreen";
 import {
@@ -176,6 +177,7 @@ export function GameView({
   const castAt = useRef(-1e9);
   const skin = useMemo(() => equippedSkin(cls), [cls]);
   const [prof, setProf] = useState<ProfAward | null>(null);
+  const [bonesGot, setBonesGot] = useState(0);
   // Only the first run of a day earns anything (trophy, proficiency, streak). Later runs are practice.
   const firstAttempt = useRef(!dayResult(runKey(dateKey, mode)));
   const [turnMode, setTurnModeState] = useState<TurnMode>(getTurnMode);
@@ -619,6 +621,11 @@ export function GameView({
       track("run_end", { mode: s.mode, hero: s.cls, date: s.dateKey, won: s.status === "won", cause: s.status === "won" ? null : s.cause, turns: s.turn, kills: s.stats.kills, chests: s.stats.chests, first_attempt: firstAttempt.current });
       recordRun({ date: rk, cls: s.cls, won: s.status === "won", turns: s.turn });
       setProf(awardRun(rk, s.cls, s.player.xp, s.status === "won"));
+      if (s.status === "won" && firstAttempt.current) {
+        const got = earnBones(s.mode === "gauntlet" ? GAUNTLET_WIN_BONES : DAILY_WIN_BONES, rk);
+        setBonesGot(got);
+        if (got) track("bones_earned", { mode: s.mode, bones: got });
+      } else setBonesGot(0);
     }
   }, [s, s.status, prof]);
 
@@ -1059,6 +1066,7 @@ export function GameView({
         <EndScreen
           s={s}
           prof={prof}
+          bones={bonesGot}
           practice={!firstAttempt.current}
           onRetry={() => {
             reported.current = false;

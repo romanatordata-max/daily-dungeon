@@ -65,9 +65,27 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     blurb: "Maps drawn in the dark, from memory.",
     glyph: "M3 12h4l3-7 4 14 3-7h4",
   },
+  gravedigger: {
+    id: "gravedigger",
+    name: "Gravedigger",
+    title: "The Patient Spade",
+    accent: "#9fc48a",
+    accentDim: "#4c6440",
+    hp: 24,
+    dmg: 6,
+    reach: 1,
+    weapon: "Iron grave-spade",
+    ability: "Bury",
+    abilityDesc: "Bring the spade down on whatever stands in front of you for double damage. If it falls, the grave pays you 4 health.",
+    passive: "Gravewise — what you put down stays down: the dead never rise again, and every kill gives you 1 health back.",
+    blurb: "Everyone comes to him in the end. He's just early.",
+    glyph: "M12 2v12M8 14h8l-1 7H9z",
+  },
 };
 
-export const CLASS_ORDER: ClassId[] = ["warrior", "rogue", "wizard", "explorer"];
+export const CLASS_ORDER: ClassId[] = ["warrior", "rogue", "wizard", "explorer", "gravedigger"];
+/** The four who take turns on the daily maze (the Gravedigger is endless only). */
+export const DAILY_HEROES: ClassId[] = ["warrior", "rogue", "wizard", "explorer"];
 
 export const ITEMS: Record<ItemId, ItemDef> = {
   salve: {

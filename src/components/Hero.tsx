@@ -38,6 +38,13 @@ const WHY: Record<ClassId, string[]> = {
     "Someone has to prove the halls really move. You've brought *chalk* and a stubborn streak.",
     "There's a ^relic^ at the bottom and a *blank space* on your map. Only one of those bothers you.",
   ],
+  gravedigger: [
+    "Forty years of filling holes in the churchyard. ~Old Maw~ is the first one that *dug itself*.",
+    "Everything that goes down there comes back up wrong. You'd like to put it *back where it belongs*.",
+    "The parish is out of room. ~The Maw~ isn't. You've come to ask it *a professional question*.",
+    "Someone has to bury what the others leave behind. *You've brought the spade*.",
+    "You've heard the bones down there won't stay still. *They will for you*.",
+  ],
 };
 
 function whyFor(cls: ClassId, dateKey: string): string {

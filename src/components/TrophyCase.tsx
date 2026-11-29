@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { CLASSES, CLASS_ORDER } from "../game/content";
 import { relicFor } from "../game/lore";
+import { heroUnlocked } from "../game/bones";
 import { relicOf } from "../game/engine";
 import { gauntletWins } from "../game/history";
 import { prettyDate } from "../game/rng";
@@ -80,7 +81,7 @@ export function TrophyCase({ trophies, onBack }: { trophies: Trophy[]; onBack: (
         </PixPanel>
 
         <div className="mt-3 space-y-3">
-          {CLASS_ORDER.map((cid: ClassId, i) => {
+          {CLASS_ORDER.filter((c) => heroUnlocked(c)).map((cid: ClassId, i) => {
             const cls = CLASSES[cid];
             const list = trophies.filter((t) => t.cls === cid).sort((a, b) => (a.date < b.date ? -1 : 1));
             const rows = Math.max(1, Math.ceil(list.length / PER_ROW));

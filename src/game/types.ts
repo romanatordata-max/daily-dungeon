@@ -7,7 +7,7 @@ export const TILE = {
 } as const;
 export type TileId = (typeof TILE)[keyof typeof TILE];
 
-export type ClassId = "warrior" | "rogue" | "wizard" | "explorer";
+export type ClassId = "warrior" | "rogue" | "wizard" | "explorer" | "gravedigger";
 
 export interface ClassDef {
   id: ClassId;
