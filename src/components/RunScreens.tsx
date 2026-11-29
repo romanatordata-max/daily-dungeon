@@ -1,7 +1,7 @@
 // Endless runs (preview): the title, the character pick, the breather between floors, and the end of the run.
 import { CLASSES, CLASS_ORDER, ITEMS } from "../game/content";
 import { useState } from "react";
-import { THEMES, relicOf, type RunCarry, type RunUpgrade, type ThemeId } from "../game/engine";
+import { THEMES, relicOf, rerollPrice, type RunCarry, type RunUpgrade, type ThemeId } from "../game/engine";
 import { MODS, type ModId } from "../game/weekly";
 import type { ClassId } from "../game/types";
 import { EmberField } from "./Atmosphere";
@@ -300,8 +300,10 @@ function RelicRow({ keys }: { keys: string[] }) {
 }
 
 /** The breather between floors: what you found, what you carry, and the way down. */
-export function FloorCleared({ run, next, choices, onBuy, onDescend, onSaveQuit }: { run: RunState; next: ThemeId; choices: RunUpgrade[]; onBuy: (u: RunUpgrade) => void; onDescend: () => void; onSaveQuit: () => void }) {
+export function FloorCleared({ run, next, choices, onBuy, onReroll, onDescend, onSaveQuit }: { run: RunState; next: ThemeId; choices: RunUpgrade[]; onBuy: (u: RunUpgrade) => void; onReroll: (times: number) => void; onDescend: () => void; onSaveQuit: () => void }) {
   const [bought, setBought] = useState<number[]>([]);
+  const [rolls, setRolls] = useState(0);
+  const rollPrice = rerollPrice(run.floor + 1, rolls);
   const gold = run.carry?.gold ?? 0;
   const nextMod = modForFloor(run, run.floor + 1);
   const got = relicOf({ dateKey: run.relics[run.relics.length - 1], mode: "endless" });
@@ -377,7 +379,19 @@ export function FloorCleared({ run, next, choices, onBuy, onDescend, onSaveQuit 
             );
           })}
         </div>
-        <p className="mt-1.5 text-center font-mono text-[10px] text-[#6b7683]">{rich("Kills drop ^gold^. Buy what you can afford, or move on.", HI.bone)}</p>
+        <button
+          disabled={gold < rollPrice}
+          onClick={() => {
+            onReroll(rolls);
+            setRolls(rolls + 1);
+            setBought([]);
+          }}
+          className="dd-pixbtn mt-2 flex w-full items-center justify-center gap-2 py-2 font-pixel text-[10px] tracking-widest text-[#ffd27a] disabled:opacity-50"
+        >
+          <span>NEW TRAY</span>
+          <span style={{ color: gold < rollPrice ? "#ff6a5c" : "#ffd27a" }}>◆ {rollPrice}</span>
+        </button>
+        <p className="mt-1.5 text-center font-mono text-[10px] text-[#6b7683]">{rich("Kills drop ^gold^. Buy what you can afford, ask for a new tray, or move on.", HI.bone)}</p>
       </div>
 
       <div className="mt-auto pt-5">

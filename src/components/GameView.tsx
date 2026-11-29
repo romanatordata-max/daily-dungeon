@@ -20,6 +20,7 @@ import {
   THEMES,
   type MoveKind,
   nextLevelXp,
+  levelCurve,
 } from "../game/engine";
 import { idx } from "../game/maze";
 import { TUNING } from "../game/tuning";
@@ -418,6 +419,11 @@ export function GameView({
     return () => window.clearTimeout(t);
   }, [runId]);
 
+  // ------------------------------------------------------------- ?debug&trailer hides the HUD for capture; ?debug&fps shows frame rate
+  const trailer = useMemo(() => /[?&]debug\b/.test(window.location.search) && /[?&]trailer\b/.test(window.location.search), []);
+  const showFps = useMemo(() => /[?&]debug\b/.test(window.location.search) && /[?&]fps\b/.test(window.location.search), []);
+  const fpsRef = useRef<HTMLDivElement | null>(null);
+
   // ------------------------------------------------------------- debug hook (?debug only)
   useEffect(() => {
     if (!/[?&]debug\b/.test(window.location.search)) return;
@@ -447,12 +453,18 @@ export function GameView({
     rendererRef.current = renderer;
 
     let scale = 0.34;
+    // Slow phones step down to fewer internal rows rather than stutter (once a step, never back up).
+    const LADDER = [200, 160, 130];
+    let rung = 0;
+    let slowFor = 0;
+    let avg = 1 / 60;
+    let fpsShown = 0;
     const resize = () => {
       const r = wrap.getBoundingClientRect();
       const cw = Math.max(240, r.width);
       const ch = Math.max(200, r.height);
       // 200 internal rows, matching the pixel raycaster build
-      scale = Math.max(0.12, Math.min(0.6, 200 / ch));
+      scale = Math.max(0.1, Math.min(0.6, LADDER[rung] / ch));
       const iw = Math.round(cw * scale);
       const ih = Math.round(ch * scale);
       cv.width = iw;
@@ -474,8 +486,27 @@ export function GameView({
       raf = requestAnimationFrame(loop);
       const g = gameRef.current;
       if (!g) return;
-      const dt = Math.min(0.05, (t - last) / 1000);
+      const raw = (t - last) / 1000;
+      const dt = Math.min(0.05, raw);
       last = t;
+      // frame-rate watch: ignore hitches from tab switches, react to a steady slump
+      if (raw < 0.25) {
+        avg += (raw - avg) * 0.05;
+        if (!document.hidden && avg > 1 / 38 && rung < LADDER.length - 1) {
+          slowFor += raw;
+          if (slowFor > 2.5) {
+            rung++;
+            slowFor = 0;
+            avg = 1 / 50;
+            resize();
+            track("perf_step_down", { rows: LADDER[rung] });
+          }
+        } else slowFor = Math.max(0, slowFor - raw);
+      }
+      if (fpsRef.current && t - fpsShown > 400) {
+        fpsShown = t;
+        fpsRef.current.textContent = `${Math.round(1 / avg)} fps · ${LADDER[rung]} rows`;
+      }
       const v = viewRef.current;
       const k = 1 - Math.exp(-dt / 0.042);
       v.x += (v.tx - v.x) * k;
@@ -662,12 +693,13 @@ export function GameView({
       />
 
       {/* ---------------- top bar ---------------- */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-20 p-2 sm:p-3">
+      {showFps && <div ref={fpsRef} className="pointer-events-none absolute right-2 top-16 z-50 bg-black/70 px-2 py-0.5 font-mono text-[11px] text-[#9fd8ff]" />}
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-20 p-2 sm:p-3" style={trailer ? { opacity: 0 } : undefined}>
         <div className="flex items-start justify-between gap-2">
           {/* vitals: portrait, a fat HP bar with the number inside, and the XP bar under it */}
           {(() => {
             const need = nextLevelXp(s);
-            const prev = s.player.level >= 2 ? TUNING.levelXp[s.player.level - 2] : 0;
+            const prev = s.player.level >= 2 ? levelCurve(s.mode)[s.player.level - 2] : 0;
             const xpPct = need === null ? 1 : Math.max(0, Math.min(1, (s.player.xp - prev) / (need - prev)));
             const hpFill =
               hpPct > 0.5 ? "linear-gradient(180deg,#ff6a5c 0%,#e8382f 45%,#9c2219 100%)" : hpPct > 0.25 ? "linear-gradient(180deg,#ffd07a 0%,#ffb457 45%,#a86a1c 100%)" : "linear-gradient(180deg,#ff6a5c 0%,#ff3b30 45%,#7a1610 100%)";
@@ -784,7 +816,7 @@ export function GameView({
       </div>
 
       {/* ---------------- first-run guidance ---------------- */}
-      {s.turn < 2 && !s.openChest && !(s.mode === "endless" && s.floor > 1) && (
+      {!trailer && s.turn < 2 && !s.openChest && !(s.mode === "endless" && s.floor > 1) && (
         <div className="pointer-events-none absolute inset-x-0 top-[36%] z-30 flex justify-center px-4">
           <PixPanel scale={2} className="dd-pop max-w-sm px-3 py-2 text-center">
             <p className="font-display text-[16px] tracking-wide text-bone">{s.mode === "endless" && s.theme ? `Floor ${s.floor}: ${THEMES[s.theme].name}` : "The ladder is behind you."}</p>
@@ -825,7 +857,7 @@ export function GameView({
       <HeldWeapon cls={s.cls} skin={skin} holderRef={heldRef} />
 
       {/* ---------------- bottom ---------------- */}
-      <div ref={bottomRef} className="pointer-events-none absolute inset-x-0 bottom-0 z-20 space-y-1.5 p-2 sm:p-3">
+      <div ref={bottomRef} className="pointer-events-none absolute inset-x-0 bottom-0 z-20 space-y-1.5 p-2 sm:p-3" style={trailer ? { opacity: 0 } : undefined}>
         {/* log */}
         <div className="max-w-xl space-y-0.5">
           {logTail.map((l, i) => (

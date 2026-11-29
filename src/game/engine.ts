@@ -190,23 +190,33 @@ export type RunUpgrade = (
   | { kind: "item"; name: string; line: string; item: ItemId }
 ) & { price: number };
 
-/** Three things to choose from on the way down: health, experience, or something for the pack. */
+/** The pedlar's tray: health, experience, and two things for the pack. */
 export function upgradeChoices(c: RunCarry, roll: () => number, floor = 1): RunUpgrade[] {
   const f = Math.max(1, floor);
-  const out: RunUpgrade[] = [{ kind: "hp", name: "Vitality", line: "+5 max health, and healed to full", price: 18 + 2 * f }];
-  const need = TUNING.levelXp[c.level - 1];
+  const out: RunUpgrade[] = [{ kind: "hp", name: "Vitality", line: "+5 max health, and 10 health back", price: 20 + 2 * f }];
+  const need = TUNING.endlessLevelXp[c.level - 1];
   out.push(
     need !== undefined
-      ? { kind: "xp", name: "Insight", line: `A level: +${TUNING.hpPerLevel} max health, +${TUNING.dmgPerLevel} damage`, price: 28 + 3 * f }
+      ? { kind: "xp", name: "Insight", line: `A level: +${TUNING.hpPerLevel} max health, +${TUNING.dmgPerLevel} damage`, price: 26 + 3 * f }
       : { kind: "dmg", name: "Hard Lessons", line: "+3 damage", price: 28 + 3 * f }
   );
   const full = c.items.every((i) => i !== null);
   const pool = ITEM_LIST.filter((it) => (full ? it.instant : true));
-  const bag: ItemId[] = [];
-  for (const it of pool) for (let i = 0; i < it.weight; i++) bag.push(it.id);
-  const item = bag[Math.floor(roll() * bag.length)];
-  out.push({ kind: "item", name: ITEMS[item].name, line: ITEMS[item].desc, item, price: ITEMS[item].instant ? 20 + 2 * f : 10 + f });
+  const picked: ItemId[] = [];
+  for (let n = 0; n < 2; n++) {
+    const bag: ItemId[] = [];
+    for (const it of pool) if (!picked.includes(it.id)) for (let i = 0; i < it.weight; i++) bag.push(it.id);
+    if (!bag.length) break;
+    const item = bag[Math.floor(roll() * bag.length)];
+    picked.push(item);
+    out.push({ kind: "item", name: ITEMS[item].name, line: ITEMS[item].desc, item, price: ITEMS[item].instant ? 20 + 2 * f : 10 + f });
+  }
   return out;
+}
+
+/** What it costs to have the pedlar turn out a fresh tray (dearer each time on the same rope). */
+export function rerollPrice(floor: number, times: number): number {
+  return 6 + Math.max(1, floor) + 4 * times;
 }
 
 export function applyRunUpgrade(c: RunCarry, u: RunUpgrade): RunCarry {
@@ -214,9 +224,9 @@ export function applyRunUpgrade(c: RunCarry, u: RunUpgrade): RunCarry {
   const n: RunCarry = { ...c, gold: c.gold - u.price, items: c.items.map((i) => (i ? { ...i } : null)) };
   if (u.kind === "hp") {
     n.maxHp += 5;
-    n.hp = n.maxHp;
+    n.hp = Math.min(n.maxHp, n.hp + 10);
   } else if (u.kind === "xp") {
-    const need = TUNING.levelXp[n.level - 1];
+    const need = TUNING.endlessLevelXp[n.level - 1];
     if (need !== undefined) {
       n.xp = Math.max(n.xp, need);
       n.level++;
@@ -1671,12 +1681,17 @@ function onKill(s: GameState, e: Enemy) {
 
 /** XP a kill is worth (ascent enemies are worth more). */
 function killXp(e: Enemy): number {
-  return (TUNING.killXp[e.kind] ?? 3) + (e.born === "ascent" ? 2 * e.tier : 0);
+  return (TUNING.killXp[e.kind] ?? 3) + (e.born === "ascent" ? 2 * e.tier : e.tier);
 }
 
 /** XP needed for the next level, or null at the cap. */
 export function nextLevelXp(s: GameState): number | null {
-  return TUNING.levelXp[s.player.level - 1] ?? null;
+  return levelCurve(s.mode)[s.player.level - 1] ?? null;
+}
+
+/** Total XP for each level: endless climbs further and slower than a single day. */
+export function levelCurve(mode?: GameMode): number[] {
+  return mode === "endless" ? TUNING.endlessLevelXp : TUNING.levelXp;
 }
 
 function gainXp(s: GameState, n: number, x: number, z: number, quiet = false) {

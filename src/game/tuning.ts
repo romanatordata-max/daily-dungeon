@@ -72,6 +72,8 @@ export const TUNING = {
   // ---- levelling (resets every run) ----
   /** Total XP needed to reach level 2, 3, 4... */
   levelXp: [10, 24, 44, 70, 100],
+  /** Endless runs last longer: a longer, steeper climb (cap 12) so levels keep coming past floor 2. */
+  endlessLevelXp: [14, 34, 62, 98, 142, 196, 260, 334, 418, 512, 616],
   /** Each level: +max HP (and you heal this much) and +damage. */
   hpPerLevel: 5,
   dmgPerLevel: 2,

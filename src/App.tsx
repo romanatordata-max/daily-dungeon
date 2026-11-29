@@ -4,7 +4,7 @@ import { GameView } from "./components/GameView";
 import { Hero } from "./components/Hero";
 import { Title } from "./components/Title";
 import { TrophyCase } from "./components/TrophyCase";
-import { THEME_IDS, applyRunUpgrade, carryOf, upgradeChoices, classFor, type RunUpgrade, type GameMode, type GameState, type ThemeId } from "./game/engine";
+import { THEME_IDS, applyRunUpgrade, carryOf, rerollPrice, upgradeChoices, classFor, type RunUpgrade, type GameMode, type GameState, type ThemeId } from "./game/engine";
 import { ClassPick, FloorCleared, RunOver, RunTitle, modForFloor, saveBest, type RunState } from "./components/RunScreens";
 import type { ModId } from "./game/weekly";
 import { clearRun, loadRun, restoreGame, saveRun, serializeGame } from "./game/save";
@@ -185,6 +185,24 @@ export default function App() {
     [run, fadeTo]
   );
 
+  const reroll = useCallback(
+    (times: number) => {
+      setRun((r) => {
+        if (!r || !r.carry) return r;
+        const price = rerollPrice(r.floor + 1, times);
+        if (r.carry.gold < price) return r;
+        const n = { ...r, carry: { ...r.carry, gold: r.carry.gold - price } };
+        const ch = upgradeChoices(n.carry!, Math.random, r.floor + 1);
+        setChoices(ch);
+        track("shop_reroll", { floor: r.floor, price, times: times + 1, gold_before: r.carry.gold });
+        saveRun({ run: n, where: "between", between: { choices: ch, nextTheme } });
+        return n;
+      });
+      sfx.play("pickup");
+    },
+    [nextTheme]
+  );
+
   const buy = useCallback(
     (u: RunUpgrade) => {
       setRun((r) => {
@@ -345,7 +363,7 @@ export default function App() {
       )}
       {screen === "between" && run && (
         <div className="h-full overflow-y-auto dd-scroll">
-          <FloorCleared run={run} next={nextTheme} choices={choices} onBuy={buy} onDescend={descend} onSaveQuit={quitFromPedlar} />
+          <FloorCleared run={run} next={nextTheme} choices={choices} onBuy={buy} onReroll={reroll} onDescend={descend} onSaveQuit={quitFromPedlar} />
         </div>
       )}
       {screen === "over" && run && over && (
