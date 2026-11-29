@@ -9,6 +9,7 @@ import { BoneAltar, ClassPick, FloorCleared, RunOver, RunTitle, modForFloor, sav
 import type { ModId } from "./game/weekly";
 import { clearRun, loadRun, restoreGame, saveRun, serializeGame } from "./game/save";
 import { getConsent, setConsent, startSession, track } from "./analytics";
+import { checkForUpdate } from "./version";
 import { ConsentCard } from "./components/RunScreens";
 import { todayKey } from "./game/rng";
 import { hasTrophy, loadTrophies, saveTrophy, type Trophy } from "./game/trophies";
@@ -310,6 +311,25 @@ export default function App() {
     },
     []
   );
+
+  // an old tab picks up the latest build, but only between runs, on a menu
+  useEffect(() => {
+    const onMenu = screen === "title" || screen === "pick" || screen === "trophies" || screen === "altar";
+    if (!onMenu) return;
+    let cancelled = false;
+    const check = () => {
+      if (document.visibilityState !== "visible") return;
+      checkForUpdate().then((stale) => {
+        if (stale && !cancelled) location.reload();
+      });
+    };
+    check();
+    document.addEventListener("visibilitychange", check);
+    return () => {
+      cancelled = true;
+      document.removeEventListener("visibilitychange", check);
+    };
+  }, [screen]);
 
   return (
     <div className="h-full w-full overflow-hidden bg-void text-bone">

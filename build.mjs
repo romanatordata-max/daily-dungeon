@@ -11,6 +11,9 @@ const root = path.dirname(new URL(import.meta.url).pathname);
 const require = createRequire(import.meta.url);
 const twDir = path.dirname(require.resolve("tailwindcss/package.json"));
 
+// Each build gets an id; dist/version.json lets an open tab notice it is out of date.
+const BUILD = Date.now().toString(36);
+
 // 1. Bundle JS (CSS import stubbed; handled below).
 const js = await build({
   entryPoints: [path.join(root, "src/main.tsx")],
@@ -20,7 +23,7 @@ const js = await build({
   format: "esm",
   target: "es2020",
   jsx: "automatic",
-  define: { "process.env.NODE_ENV": '"production"' },
+  define: { "process.env.NODE_ENV": '"production"', __BUILD__: JSON.stringify(BUILD) },
   alias: { "@": path.join(root, "src") },
   loader: { ".css": "empty" },
   logLevel: "warning",
@@ -62,6 +65,7 @@ html = html.replace(
 html = html.replace("</head>", () => `<style>${cssText}</style>\n</head>`);
 fs.mkdirSync(path.join(root, "dist"), { recursive: true });
 fs.writeFileSync(path.join(root, "dist/index.html"), html);
+fs.writeFileSync(path.join(root, "dist/version.json"), JSON.stringify({ build: BUILD }));
 // 4. Static files (link preview, home-screen icon) go alongside it.
 const pub = path.join(root, "public");
 if (fs.existsSync(pub)) for (const f of fs.readdirSync(pub)) fs.copyFileSync(path.join(pub, f), path.join(root, "dist", f));
