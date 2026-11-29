@@ -96,6 +96,8 @@ export const TUNING = {
   guardianMend: 1,
   /** A guardian chasing a snatched relic skips every Nth turn, so a clean getaway is possible. */
   guardianChaseRest: 4,
+  /** Endless: share of max health you get back resting on the rope between floors. */
+  restHeal: 0.25,
   /** The Gut: acid pools (always visible, never used up) and what they cost to wade through. */
   acidPools: 7,
   acidDmg: 2,

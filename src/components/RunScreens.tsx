@@ -3,6 +3,7 @@ import { CLASSES, CLASS_ORDER, ITEMS } from "../game/content";
 import { useState } from "react";
 import { THEMES, bandFor, modSlot, relicOf, rerollPrice, type RunCarry, type RunUpgrade, type ThemeId } from "../game/engine";
 import { MODS, type ModId } from "../game/weekly";
+import { TUNING } from "../game/tuning";
 import type { ClassId } from "../game/types";
 import { EmberField } from "./Atmosphere";
 import { Logo } from "./Logo";
@@ -352,7 +353,7 @@ export function FloorCleared({ run, next, choices, onBuy, onReroll, onDescend, o
   const gold = run.carry?.gold ?? 0;
   const nextMod = modForFloor(run, run.floor + 1);
   const got = relicOf({ dateKey: run.relics[run.relics.length - 1], mode: "endless" });
-  const healed = run.carry ? Math.ceil(run.carry.maxHp * 0.5) : 0;
+  const healed = run.carry ? Math.min(run.carry.maxHp - run.carry.hp, Math.ceil(run.carry.maxHp * TUNING.restHeal)) : 0;
   return (
     <Shell>
       <div className="dd-pop text-center">
@@ -372,7 +373,7 @@ export function FloorCleared({ run, next, choices, onBuy, onReroll, onDescend, o
       </div>
 
       <CarryPanel run={run} />
-      <p className="mt-2 text-center font-mono text-[10.5px] text-[#8f9aa6]">{rich(`You rest on the way down: ~${healed}~ health back.`)}</p>
+      <p className="mt-2 text-center font-mono text-[10.5px] text-[#8f9aa6]">{rich(healed > 0 ? `You rest on the way down: ~${healed}~ health back.` : `You rest on the way down. Nothing to mend.`)}</p>
 
 
       <div className="mt-5">

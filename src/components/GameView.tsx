@@ -20,7 +20,7 @@ import {
   THEMES,
   type MoveKind,
   nextLevelXp,
-  levelCurve,
+  xpToLevel,
 } from "../game/engine";
 import { idx } from "../game/maze";
 import { TUNING } from "../game/tuning";
@@ -717,7 +717,7 @@ export function GameView({
           {/* vitals: portrait, a fat HP bar with the number inside, and the XP bar under it */}
           {(() => {
             const need = nextLevelXp(s);
-            const prev = s.player.level >= 2 ? levelCurve(s.mode)[s.player.level - 2] : 0;
+            const prev = s.player.level >= 2 ? xpToLevel(s.mode, s.player.level - 1) ?? 0 : 0;
             const xpPct = need === null ? 1 : Math.max(0, Math.min(1, (s.player.xp - prev) / (need - prev)));
             const hpFill =
               hpPct > 0.5 ? "linear-gradient(180deg,#ff6a5c 0%,#e8382f 45%,#9c2219 100%)" : hpPct > 0.25 ? "linear-gradient(180deg,#ffd07a 0%,#ffb457 45%,#a86a1c 100%)" : "linear-gradient(180deg,#ff6a5c 0%,#ff3b30 45%,#7a1610 100%)";

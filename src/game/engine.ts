@@ -250,9 +250,9 @@ export type RunUpgrade = (
 export function upgradeChoices(c: RunCarry, roll: () => number, floor = 1, discount = 0): RunUpgrade[] {
   const f = Math.max(1, floor);
   const out: RunUpgrade[] = [{ kind: "hp", name: "Vitality", line: "+5 max health, and 10 health back", price: 20 + 2 * f }];
-  const need = TUNING.endlessLevelXp[c.level - 1];
+  const need = xpToLevel("endless", c.level);
   out.push(
-    need !== undefined
+    need !== null
       ? { kind: "xp", name: "Insight", line: `A level: +${TUNING.hpPerLevel} max health, +${TUNING.dmgPerLevel} damage`, price: 26 + 3 * f }
       : { kind: "dmg", name: "Hard Lessons", line: "+3 damage", price: 28 + 3 * f }
   );
@@ -283,8 +283,8 @@ export function applyRunUpgrade(c: RunCarry, u: RunUpgrade): RunCarry {
     n.maxHp += 5;
     n.hp = Math.min(n.maxHp, n.hp + 10);
   } else if (u.kind === "xp") {
-    const need = TUNING.endlessLevelXp[n.level - 1];
-    if (need !== undefined) {
+    const need = xpToLevel("endless", n.level);
+    if (need !== null) {
       n.xp = Math.max(n.xp, need);
       n.level++;
       n.maxHp += TUNING.hpPerLevel;
@@ -466,7 +466,7 @@ export function createGame(dateKey: string, cls?: ClassId, mode: GameMode = "dai
     if (c) {
       const p = s.player;
       p.maxHp = c.maxHp;
-      p.hp = Math.min(c.maxHp, c.hp + Math.ceil(c.maxHp * 0.5)); // a breather on the way down
+      p.hp = Math.min(c.maxHp, c.hp + Math.ceil(c.maxHp * TUNING.restHeal)); // a breather on the way down
       p.dmg = c.dmg;
       p.reach = c.reach;
       p.lantern = c.lantern;
@@ -1822,12 +1822,29 @@ function killXp(e: Enemy): number {
 
 /** XP needed for the next level, or null at the cap. */
 export function nextLevelXp(s: GameState): number | null {
-  return levelCurve(s.mode)[s.player.level - 1] ?? null;
+  return xpToLevel(s.mode, s.player.level);
 }
 
 /** Total XP for each level: endless climbs further and slower than a single day. */
 export function levelCurve(mode?: GameMode): number[] {
   return mode === "endless" ? TUNING.endlessLevelXp : TUNING.levelXp;
+}
+
+/**
+ * Total XP needed to reach level + 1, or null at the cap. The Daily and Gauntlet cap out;
+ * Endless never does: past the table each level costs a little more than the last.
+ */
+export function xpToLevel(mode: GameMode | undefined, level: number): number | null {
+  const table = levelCurve(mode);
+  if (level - 1 < table.length) return table[level - 1];
+  if (mode !== "endless") return null;
+  let need = table[table.length - 1];
+  let step = table[table.length - 1] - table[table.length - 2];
+  for (let l = table.length + 1; l <= level; l++) {
+    step += 12;
+    need += step;
+  }
+  return need;
 }
 
 function gainXp(s: GameState, n: number, x: number, z: number, quiet = false) {
