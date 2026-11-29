@@ -21,7 +21,7 @@ export const PERKS: PerkDef[] = [
   { id: "hp", name: "Thick Blood", line: "Start every run with +5 max health.", prices: [10, 20, 30, 45, 60, 80] },
   { id: "gold", name: "Grave Purse", line: "Start every run with 15 gold.", prices: [15, 30, 50] },
   { id: "salve", name: "Mourner's Gift", line: "Start with a Healing Salve. Each rank after that makes every salve heal 25% more.", prices: [20, 30, 45, 60] },
-  { id: "tray", name: "The Pedlar's Favour", line: "Each rank takes 10% off everything the pedlar sells, rerolls included.", prices: [60, 100, 150, 220] },
+  { id: "tray", name: "The Pedlar's Favour", line: "Each rank takes 5% off everything the pedlar sells, rerolls included.", prices: [60, 100, 150, 220] },
 ];
 
 /** Heroes that must be bought before they'll go down in Endless (the Warrior is free: someone has to go first). */
@@ -136,5 +136,5 @@ export function buyHero(c: ClassId): boolean {
 export function runPerks(): { hp: number; gold: number; salve: boolean; salveBoost: number; discount: number } {
   const p = load().perks;
   const s = p.salve ?? 0;
-  return { hp: 5 * (p.hp ?? 0), gold: 15 * (p.gold ?? 0), salve: s > 0, salveBoost: Math.max(0, s - 1) * 0.25, discount: 0.1 * (p.tray ?? 0) };
+  return { hp: 5 * (p.hp ?? 0), gold: 15 * (p.gold ?? 0), salve: s > 0, salveBoost: Math.max(0, s - 1) * 0.25, discount: 0.05 * (p.tray ?? 0) };
 }
