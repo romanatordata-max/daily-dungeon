@@ -806,8 +806,8 @@ export function GameView({
           </div>
         </div>
 
-        {/* turn + twist + collapse */}
-        <div className="mt-2 flex flex-wrap items-center gap-2">
+        {/* turn + collapse */}
+        <div className="mt-2 flex items-center gap-2">
           <div className="inline-flex items-center gap-2 border-2 border-[#07090c] bg-[#1c2026] px-2 py-1" style={{ boxShadow: "inset 0 2px 0 #3a424b, inset 0 -2px 0 #0b0d10, 0 2px 0 rgba(0,0,0,0.6)" }}>
             <IconHourglass className="h-3.5 w-3.5 text-stonelit" />
             <span className="font-pixel text-[10px] tracking-wider text-bone/85">{s.mode === "endless" && <span style={{ color: "#ffb457" }}>FLOOR {s.floor} · </span>}TURN {s.turn}</span>
@@ -815,20 +815,8 @@ export function GameView({
             <span className="font-mono text-[10px] text-stone">·</span>
             <span className="font-mono text-[10px] text-stonelit">{s.phase === "descent" ? "descending" : "escaping"}</span>
           </div>
-          {s.mod && s.mode === "endless" && (
-            <button
-              onClick={() => setModCard(true)}
-              className="pointer-events-auto inline-flex items-center gap-1.5 border-2 border-[#07090c] bg-[#1c2026] px-2 py-1"
-              style={{ boxShadow: `inset 0 2px 0 #3a424b, inset 0 -2px 0 #0b0d10, 0 2px 0 rgba(0,0,0,0.6), inset 0 0 0 1px ${MODS[s.mod].accent}55` }}
-              aria-label={`This floor's twist: ${MODS[s.mod].name}`}
-            >
-              <span className="font-pixel text-[9px] tracking-widest" style={{ color: MODS[s.mod].accent }}>
-                {MODS[s.mod].name.toUpperCase()}
-              </span>
-            </button>
-          )}
           {s.relicTaken && (
-            <div className="flex min-w-[150px] flex-1 items-center gap-2 border-2 border-[#07090c] bg-[#1c2026] px-2 py-1.5" style={{ boxShadow: "inset 0 2px 0 #3a424b, inset 0 -2px 0 #0b0d10, 0 2px 0 rgba(0,0,0,0.6)" }}>
+            <div className="flex min-w-0 flex-1 items-center gap-2 border-2 border-[#07090c] bg-[#1c2026] px-2 py-1.5" style={{ boxShadow: "inset 0 2px 0 #3a424b, inset 0 -2px 0 #0b0d10, 0 2px 0 rgba(0,0,0,0.6)" }}>
               <span className="hidden shrink-0 font-pixel text-[9px] tracking-widest sm:inline" style={{ color: gapColor }}>
                 COLLAPSE
               </span>
@@ -851,6 +839,21 @@ export function GameView({
             </div>
           )}
         </div>
+        {/* this floor's twist */}
+        {s.mod && s.mode === "endless" && (
+          <div className="mt-1.5">
+            <button
+              onClick={() => setModCard(true)}
+              className="pointer-events-auto inline-flex items-center gap-1.5 border-2 border-[#07090c] bg-[#1c2026] px-2 py-1"
+              style={{ boxShadow: `inset 0 2px 0 #3a424b, inset 0 -2px 0 #0b0d10, 0 2px 0 rgba(0,0,0,0.6), inset 0 0 0 1px ${MODS[s.mod].accent}55` }}
+              aria-label={`This floor's twist: ${MODS[s.mod].name}`}
+            >
+              <span className="font-pixel text-[9px] tracking-widest" style={{ color: MODS[s.mod].accent }}>
+                {MODS[s.mod].name.toUpperCase()}
+              </span>
+            </button>
+          </div>
+        )}
       </div>
 
       {/* ---------------- this floor's twist ---------------- */}
