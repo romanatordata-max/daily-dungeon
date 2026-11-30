@@ -81,7 +81,8 @@ export function TrophyCase({ trophies, onBack }: { trophies: Trophy[]; onBack: (
         </PixPanel>
 
         <div className="mt-3 space-y-3">
-          {CLASS_ORDER.filter((c) => heroUnlocked(c)).map((cid: ClassId, i) => {
+          {CLASS_ORDER.filter((c) => heroUnlocked(c) || trophies.some((t) => t.cls === c)).map((cid: ClassId, i) => {
+            const locked = !heroUnlocked(cid);
             const cls = CLASSES[cid];
             const list = trophies.filter((t) => t.cls === cid).sort((a, b) => (a.date < b.date ? -1 : 1));
             const rows = Math.max(1, Math.ceil(list.length / PER_ROW));
@@ -98,6 +99,7 @@ export function TrophyCase({ trophies, onBack }: { trophies: Trophy[]; onBack: (
                       {cls.name}
                     </p>
                     <p className="mt-1 font-mono text-[10px] text-[#8f9aa6]">{cls.title}</p>
+                    {locked && <p className="mt-0.5 font-pixel text-[7px] tracking-widest text-[#6b7683]">LOCKED IN ENDLESS · BONE ALTAR</p>}
                   </div>
                   <span className="border-2 border-[#07090c] bg-[#0b0d10] px-1.5 py-0.5 font-pixel text-[9px]" style={{ color: list.length ? HI.gold : "#6b7683" }}>
                     {list.length}
