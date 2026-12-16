@@ -737,7 +737,7 @@ export function GameView({
                           className="absolute left-1/2 top-1/2 font-pixel text-[10px] leading-none"
                           style={{
                             transform: `translate(-50%, -50%) rotate(${i * 90}deg) translateY(-13px) rotate(${-i * 90 + dirAccum.current * 90}deg)`,
-                            color: d === "N" ? "#ff6a5c" : i === s.player.dir ? "#efe3c8" : "#6b7683",
+                            color: d === "N" ? "#ff6a5c" : i === s.player.dir ? "#efe3c8" : "#7f8994",
                             textShadow: "1px 1px 0 #000",
                           }}
                         >
@@ -1214,7 +1214,7 @@ function MedalBtn({
         {uses >= 0 && (
           <span
             className="absolute -right-1 -top-1 border-2 border-[#07090c] px-1 font-pixel text-[9px] leading-[14px]"
-            style={{ background: uses > 0 ? ring : "#2a3038", color: uses > 0 ? "#07090c" : "#6b7683" }}
+            style={{ background: uses > 0 ? ring : "#2a3038", color: uses > 0 ? "#07090c" : "#7f8994" }}
           >
             ×{uses}
           </span>

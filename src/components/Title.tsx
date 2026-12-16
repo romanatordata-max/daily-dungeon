@@ -157,8 +157,8 @@ export function Title({
           </div>
         </nav>
 
-        <p className="mt-4 text-center font-mono text-[10px] text-[#6b7683]">{rich("Same maze for *everyone* today. No accounts, no ~rerolls~.", HI.bone)}</p>
-        <p className="mt-2 text-center font-mono text-[10px] text-[#6b7683]">
+        <p className="mt-4 text-center font-mono text-[10px] text-[#7f8994]">{rich("Same maze for *everyone* today. No accounts, no ~rerolls~.", HI.bone)}</p>
+        <p className="mt-2 text-center font-mono text-[10px] text-[#7f8994]">
           A game by{" "}
           <a href="https://david-roman-portfolio.vercel.app" target="_blank" rel="noopener" className="text-[#c8ced4] underline decoration-[#4a545c] underline-offset-2 hover:text-[#ffb457]">
             David Roman
@@ -385,7 +385,7 @@ export function Settings({ dateKey, onDateChange, soundOn, onToggleSound }: { da
                 key={m}
                 onClick={() => setMode(m)}
                 className="dd-pixbtn py-3 font-pixel text-[10px] tracking-widest"
-                style={{ color: controls === m ? "#ffb457" : "#6b7683", borderColor: controls === m ? "#ffb45788" : undefined }}
+                style={{ color: controls === m ? "#ffb457" : "#7f8994", borderColor: controls === m ? "#ffb45788" : undefined }}
               >
                 {m.toUpperCase()}
               </button>
@@ -403,7 +403,7 @@ export function Settings({ dateKey, onDateChange, soundOn, onToggleSound }: { da
                   setTurn(m);
                 }}
                 className="dd-pixbtn py-3 font-pixel text-[10px] tracking-widest"
-                style={{ color: turn === m ? "#ffb457" : "#6b7683" }}
+                style={{ color: turn === m ? "#ffb457" : "#7f8994" }}
               >
                 {m.toUpperCase()}
               </button>

@@ -179,10 +179,10 @@ export function RunTitle({
             </button>
           ))}
         </div>
-        <p className="pt-1 text-center font-mono text-[10px] leading-snug text-[#6b7683]">
+        <p className="pt-1 text-center font-mono text-[10px] leading-snug text-[#7f8994]">
           {rich("Every floor is new. Take its ^relic^, reach the rope, drop deeper. What you carry comes with you. ~Die and it's over.~", HI.bone)}
         </p>
-        <p className="pt-1 text-center font-mono text-[10px] text-[#6b7683]">
+        <p className="pt-1 text-center font-mono text-[10px] text-[#7f8994]">
           A game by{" "}
           <a href="https://david-roman-portfolio.vercel.app" target="_blank" rel="noopener" className="text-[#c8ced4] underline decoration-[#4a545c] underline-offset-2">
             David Roman
@@ -331,13 +331,13 @@ function CarryPanel({ run }: { run: RunState }) {
 }
 
 function RelicRow({ keys }: { keys: string[] }) {
-  if (!keys.length) return <p className="mt-2 text-center font-mono text-[10.5px] text-[#6b7683]">No relics this run.</p>;
+  if (!keys.length) return <p className="mt-2 text-center font-mono text-[10.5px] text-[#7f8994]">No relics this run.</p>;
   return (
     <div className="mt-2 flex flex-wrap justify-center gap-2">
       {keys.map((k, i) => (
         <div key={k + i} title={relicOf({ dateKey: k, mode: "endless" }).name} className="flex flex-col items-center">
           <RelicSprite relic={relicOf({ dateKey: k, mode: "endless" })} size={40} />
-          <span className="mt-0.5 font-pixel text-[7px] text-[#6b7683]">{i + 1}</span>
+          <span className="mt-0.5 font-pixel text-[7px] text-[#7f8994]">{i + 1}</span>
         </div>
       ))}
     </div>
@@ -439,7 +439,7 @@ export function FloorCleared({ run, next, choices, onBuy, onReroll, onDescend, o
           <span>REROLL</span>
           <span style={{ color: gold < rollPrice ? "#ff6a5c" : "#ffd27a" }}>◆ {rollPrice}</span>
         </button>
-        <p className="mt-1.5 text-center font-mono text-[10px] text-[#6b7683]">{rich("Kills drop ^gold^. Buy what you can afford, reroll what's on offer, or move on.", HI.bone)}</p>
+        <p className="mt-1.5 text-center font-mono text-[10px] text-[#7f8994]">{rich("Kills drop ^gold^. Buy what you can afford, reroll what's on offer, or move on.", HI.bone)}</p>
       </div>
 
       <div className="mt-auto pt-5">
@@ -516,7 +516,7 @@ export function RunOver({ run, cause, record, prof, bones, onAgain, onTitle }: {
 
       <ProfPanel prof={prof} />
       {bones > 0 && <BonesLine n={bones} />}
-      <p className="mt-1.5 text-center font-mono text-[10px] leading-snug text-[#6b7683]">
+      <p className="mt-1.5 text-center font-mono text-[10px] leading-snug text-[#7f8994]">
         {rich("Endless runs earn *proficiency* by the floor. A *Daily Descent* or the ~Gauntlet~ pays far more in one go.", HI.bone)}
       </p>
 
@@ -685,7 +685,7 @@ export function BoneAltar({ onBack, onBuy }: { onBack: () => void; onBuy: (what:
         </div>
       </div>
 
-      <p className="mt-4 text-center font-mono text-[10px] leading-snug text-[#6b7683]">
+      <p className="mt-4 text-center font-mono text-[10px] leading-snug text-[#7f8994]">
         {rich("*Bones* come from every run: one a floor in Endless and five more every fifth floor, 10 for escaping a ^Daily Descent^, 25 for the ~Gauntlet~. Gifts only work in Endless, so the daily maze stays fair.", HI.bone)}
       </p>
     </Shell>

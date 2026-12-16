@@ -17,7 +17,7 @@
   --color-charcoal: #14171b;
   --color-slate2: #1e242b;
   --color-stone: #39424c;
-  --color-stonelit: #6b7683;
+  --color-stonelit: #7f8994; /* 4.6:1 on the panels (#6b7683 was 3.5:1) */
   --color-bone: #cfd6dd;
 
   --color-lantern: #ffb457;

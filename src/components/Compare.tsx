@@ -124,13 +124,13 @@ export function Compare({ date, mode = "daily", won, turns, tone }: { date: stri
             </g>
           )}
           {ticks.map((t) => (
-            <text key={t} x={X(t)} y={H + 9} textAnchor="middle" className="font-pixel" fontSize="7" fill="#6b7683">
+            <text key={t} x={X(t)} y={H + 9} textAnchor="middle" className="font-pixel" fontSize="7" fill="#7f8994">
               {t}
             </text>
           ))}
         </svg>
         <div className="flex w-10 shrink-0 flex-col items-center justify-end pb-3">
-          <span className="mb-0.5 font-pixel text-[7px]" style={{ color: !won ? tone : "#6b7683" }}>
+          <span className="mb-0.5 font-pixel text-[7px]" style={{ color: !won ? tone : "#7f8994" }}>
             {!won ? "YOU" : fell}
           </span>
           <div
@@ -141,15 +141,15 @@ export function Compare({ date, mode = "daily", won, turns, tone }: { date: stri
               boxShadow: !won ? `0 0 10px ${tone}` : undefined,
             }}
           />
-          <span className="mt-1 font-pixel text-[7px] text-[#6b7683]">FELL</span>
+          <span className="mt-1 font-pixel text-[7px] text-[#7f8994]">FELL</span>
         </div>
       </div>
-      <p className="mt-1 text-center font-pixel text-[7px] tracking-widest text-[#6b7683]">TURNS TO ESCAPE</p>
+      <p className="mt-1 text-center font-pixel text-[7px] tracking-widest text-[#7f8994]">TURNS TO ESCAPE</p>
       <p className="mt-2 text-center font-mono text-[11px] leading-snug text-[#c8ced4]">
         {rich(`*${wins.length} of ${runs.length}* delvers escaped today.`, HI.bone)}{" "}
         {won ? rich(`You were faster than ^${faster}%^ of them.`) : (fell ? rich(`~${fell}~ fell, like you.`) : rich(`None of them fell. ~You did.~`))}
       </p>
-      <p className="mt-1 text-center font-mono text-[9.5px] text-[#6b7683]">Practice crowd of bots on today's maze. Real players soon.</p>
+      <p className="mt-1 text-center font-mono text-[9.5px] text-[#7f8994]">Practice crowd of bots on today's maze. Real players soon.</p>
     </PixPanel>
   );
 }

@@ -99,9 +99,9 @@ export function TrophyCase({ trophies, onBack }: { trophies: Trophy[]; onBack: (
                       {cls.name}
                     </p>
                     <p className="mt-1 font-mono text-[10px] text-[#8f9aa6]">{cls.title}</p>
-                    {locked && <p className="mt-0.5 font-pixel text-[7px] tracking-widest text-[#6b7683]">LOCKED IN ENDLESS · BONE ALTAR</p>}
+                    {locked && <p className="mt-0.5 font-pixel text-[7px] tracking-widest text-[#7f8994]">LOCKED IN ENDLESS · BONE ALTAR</p>}
                   </div>
-                  <span className="border-2 border-[#07090c] bg-[#0b0d10] px-1.5 py-0.5 font-pixel text-[9px]" style={{ color: list.length ? HI.gold : "#6b7683" }}>
+                  <span className="border-2 border-[#07090c] bg-[#0b0d10] px-1.5 py-0.5 font-pixel text-[9px]" style={{ color: list.length ? HI.gold : "#7f8994" }}>
                     {list.length}
                   </span>
                 </div>
@@ -117,7 +117,7 @@ export function TrophyCase({ trophies, onBack }: { trophies: Trophy[]; onBack: (
                   <div className="relative h-[10px] flex-1 border-2 border-[#07090c] bg-[#0b0d10]">
                     <div className="absolute inset-y-0 left-0" style={{ width: `${levelProgress(xp) * 100}%`, background: `linear-gradient(180deg, ${cls.accent}, ${cls.accentDim})` }} />
                   </div>
-                  <span className="font-pixel text-[7px] text-[#6b7683]">{lv >= PROF_MAX ? "MAX" : `${xp}/${PROF_LEVELS[lv]}`}</span>
+                  <span className="font-pixel text-[7px] text-[#7f8994]">{lv >= PROF_MAX ? "MAX" : `${xp}/${PROF_LEVELS[lv]}`}</span>
                 </div>
                 <div className="mt-1.5 grid grid-cols-4 gap-1 px-0.5">
                   {SKINS[cid].map((k) => {
@@ -166,7 +166,7 @@ export function TrophyCase({ trophies, onBack }: { trophies: Trophy[]; onBack: (
                     );
                   })}
                   {list.length === 0 && (
-                    <p className="-mt-[46px] mb-[30px] text-center font-mono text-[10.5px] italic text-[#6b7683]">
+                    <p className="-mt-[46px] mb-[30px] text-center font-mono text-[10.5px] italic text-[#7f8994]">
                       Empty. The {cls.name.toLowerCase()} hasn't come back up yet.
                     </p>
                   )}

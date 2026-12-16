@@ -82,7 +82,7 @@ export function EndScreen({
           ) : (
             <div className="relative flex h-[150px] w-[180px] items-center justify-center">
               <RelicSprite relic={relic} size={96} dim />
-              <span className="absolute bottom-2 font-pixel text-[8px] tracking-[0.3em] text-[#6b7683]">IT STAYS BELOW</span>
+              <span className="absolute bottom-2 font-pixel text-[8px] tracking-[0.3em] text-[#7f8994]">IT STAYS BELOW</span>
             </div>
           )}
         </div>
@@ -184,7 +184,7 @@ export function EndScreen({
             </button>
           </div>
         </div>
-        <p className="mt-3 text-center font-mono text-[10px] text-[#6b7683]">
+        <p className="mt-3 text-center font-mono text-[10px] text-[#7f8994]">
           {rich("One run a day counts. Your *first run* decides today's ^trophy^, *proficiency* and *streak*. Practice runs earn nothing.", HI.bone)}
         </p>
       </div>
@@ -211,7 +211,7 @@ export function ProfPanel({ prof }: { prof: ProfAward }) {
         <PixTitle color={def.accent}>
           <span className="text-[9px]">{def.name.toUpperCase()} PROFICIENCY</span>
         </PixTitle>
-        <span className="font-pixel text-[9px]" style={{ color: prof.gained ? HI.gold : "#6b7683" }}>
+        <span className="font-pixel text-[9px]" style={{ color: prof.gained ? HI.gold : "#7f8994" }}>
           {prof.gained ? `+${prof.gained}` : "PRACTICE"}
         </span>
       </div>
@@ -260,7 +260,7 @@ function StreakLine({ date }: { date: string }) {
   const st = streaks(date);
   return (
     <div className="mt-3 flex items-center justify-center gap-3 font-pixel text-[9px] tracking-widest">
-      <span style={{ color: st.current > 0 ? HI.amber : "#6b7683" }}>🔥 STREAK {st.current}</span>
+      <span style={{ color: st.current > 0 ? HI.amber : "#7f8994" }}>🔥 STREAK {st.current}</span>
       <span className="text-[#4a545c]">·</span>
       <span className="text-[#8f9aa6]">BEST {st.best}</span>
       <span className="text-[#4a545c]">·</span>
