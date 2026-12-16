@@ -258,7 +258,15 @@ export default function App() {
         setRestore(undefined);
         setScreen("between");
       } else {
-        setRestore(sv.game ? restoreGame(sv.game) : undefined);
+        try {
+          setRestore(sv.game ? restoreGame(sv.game) : undefined);
+        } catch {
+          // a save from an older build that no longer fits: drop it rather than crash on every Continue
+          clearRun();
+          setSaved(null);
+          setScreen("title");
+          return;
+        }
         setRunId((n) => n + 1);
         setScreen("play");
       }
